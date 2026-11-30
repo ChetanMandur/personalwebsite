@@ -146,42 +146,43 @@ export default function HelloWorld ({ohmylord, name, app_running_id}:HelloWorldP
           //   console.log("up",event)
           // },
           clickStrictMode: false,
-          clickAction(event) { // I just noticed this typo, idk how I didn't clock this earlier when i was typing it out, but now I know a new thing I guess (but its also not a new thing I guess since this makes sense with what I know and how im handling using `useUniversalPointerEvent`)
-            console.log("u clicked me,hello", event)
+          clickThrottleMode: false,
+          clickAction() { // I just noticed this typo, idk how I didn't clock this earlier when i was typing it out, but now I know a new thing I guess (but its also not a new thing I guess since this makes sense with what I know and how im handling using `useUniversalPointerEvent`)
+            console.log("u clicked me,hello")
           },
-          doubleClickAction(event) {
-            console.log("u double clicked me, hello", event)
+          doubleClickAction() {
+            console.log("u double clicked me, hello")
           },
           multiClickAction:{
-            1(event){
-              console.log("single click! (this doesnt match my halo theme)", event)
+            1(){
+              console.log("single click! (this doesnt match my halo theme)")
             },
-            2: (event)=>{
-              console.log("double click!", event)
+            2: ()=>{
+              console.log("double click!")
             },
-            3: (event)=>{
-              console.log("triple click!", event)
+            3: ()=>{
+              console.log("triple click!")
             },
-            4:(event)=>{
-              console.log("over-click (4)",event)
+            4:()=>{
+              console.log("over-click (4)")
             },
-            5:(event)=>{
-              console.log("click-tacular (5)",event)
+            5:()=>{
+              console.log("click-tacular (5)")
             },
-            6:(event)=>{
-              console.log("click-trocity (6)", event)
+            6:()=>{
+              console.log("click-trocity (6)")
             },
-            7:(event)=>{
-              console.log("click-imanjaro (7)",event)
+            7:()=>{
+              console.log("click-imanjaro (7)")
             },
-            8:(event)=>{
-              console.log("click-tastrophe (8)",event)
+            8:()=>{
+              console.log("click-tastrophe (8)")
             },
-            9:(event)=>{
-              console.log("click-pocalypse (9)", event)
+            9:()=>{
+              console.log("click-pocalypse (9)")
             },
-            10:(event)=>{
-              console.log("click-ionaire (10)",event)
+            10:()=>{
+              console.log("click-ionaire (10)")
             }
           },
           holdAction:{

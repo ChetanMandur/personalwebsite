@@ -17,7 +17,8 @@ type useUniversalPointerEventPropsType = {
     multiClickAction?:{
         [clickCount:number]: (event:PointerEvent)=>void
     },
-    clickStrictMode?: boolean
+    clickStrictMode?: boolean,
+    clickThrottleMode?: boolean
 }
 
 const MULTI_CLICK_SPEED = 230
@@ -31,6 +32,7 @@ export default function useUniversalPointerEvent(
         doubleClickAction,
         multiClickAction,
         clickStrictMode,
+        clickThrottleMode
     }:useUniversalPointerEventPropsType
 
 ):UniversalPointerEventType{
@@ -70,8 +72,6 @@ export default function useUniversalPointerEvent(
     */
     const clickCountTimeoutID = useRef<number>(-1)
 
-
-
     /**
      * Handler for click events used within `onPointerDown`
      * Handles both `clickAction`, `doubleClickAction`, and `multiClickAction`  
@@ -82,58 +82,87 @@ export default function useUniversalPointerEvent(
         // Need to check if `pointerUp` occured on the element we are targetting
         if (event.target == element.current){
             // Clear any current timeout from the previous click
-            clearTimeout(clickCountTimeoutID.current)
 
-            // Increase click count by one
-            clickCount.current += 1
+            if (clickThrottleMode != undefined && clickThrottleMode == true){        
+                clearTimeout(clickCountTimeoutID.current)
+
+                // Increase click count by one
+                clickCount.current += 1
 
 
-            // Check if the current click count has an action associated with it
-            // If so, need to mark that as the latest valid click action
-            if (
-                (clickCount.current == 1 && clickAction)
-                ||
-                (clickCount.current == 2 && doubleClickAction)
-                ||
-                multiClickAction && multiClickAction[clickCount.current]
-            ){
-                clickLastValidCount.current = clickCount.current
+                // Check if the current click count has an action associated with it
+                // If so, need to mark that as the latest valid click action
+                if (
+                    (clickCount.current == 1 && clickAction)
+                    ||
+                    (clickCount.current == 2 && doubleClickAction)
+                    ||
+                    multiClickAction && multiClickAction[clickCount.current]
+                ){
+                    clickLastValidCount.current = clickCount.current
+                }
+
+                // Set the new timeout with the new click values
+                clickCountTimeoutID.current = setTimeout(()=>{
+                    const clickUsedValue = (clickStrictMode == undefined || clickStrictMode) ? clickCount.current : clickLastValidCount.current
+                    
+                    switch (clickUsedValue) {
+                        case 1:
+                            if (clickAction){
+                                clickAction(event)
+                            }
+                            break;
+                        case 2:
+                            if (doubleClickAction){
+                                doubleClickAction(event)
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+
+                    if (multiClickAction && multiClickAction[clickUsedValue]){
+                        multiClickAction[clickUsedValue](event)
+                    }
+
+                    // Clear click count and the last valid count
+                    clickCount.current = 0
+                    clickLastValidCount.current = -1
+                }, MULTI_CLICK_SPEED)
             }
+            else{
+                clearTimeout(clickCountTimeoutID.current)
 
-            // Set the new timeout with the new click values
-            clickCountTimeoutID.current = setTimeout(()=>{
-                const clickUsedValue = (clickStrictMode == undefined || clickStrictMode) ? clickCount.current : clickLastValidCount.current
-                
-                switch (clickUsedValue) {
-                    case 1:
-                        if (clickAction){
-                            clickAction(event)
-                        }
-                        break;
-                    case 2:
-                        if (doubleClickAction){
-                            doubleClickAction(event)
-                        }
-                        break;
-                    default:
-                        break;
+                // Increase click count by one
+                clickCount.current += 1
+
+
+                if (clickCount.current >= 1 && clickCount.current % 1 == 0 && clickAction){
+                    clickAction(event)
                 }
 
-                if (multiClickAction && multiClickAction[clickUsedValue]){
-                    multiClickAction[clickUsedValue](event)
+                if (clickCount.current >= 2 && clickCount.current % 2 == 0 && doubleClickAction){
+                    doubleClickAction(event)
                 }
 
-                // Clear click count and the last valid count
-                clickCount.current = 0
-                clickLastValidCount.current = -1
-            }, MULTI_CLICK_SPEED)
-            
-            // console.log("clickCount:", clickCount.current, " | clickLastValid", clickLastValidCount.current)
+                if (multiClickAction){
+                    Object.entries(multiClickAction).forEach(([amount, action])=>{
+                        const amountNumber = Number(amount)
+                        if (clickCount.current >= amountNumber && clickCount.current % amountNumber == 0){
+                            action(event)
+                        }
+                    })
+                }
+
+                clickCountTimeoutID.current = setTimeout(() => {
+                    clickCount.current = 0
+                }, MULTI_CLICK_SPEED);
+            }
         }
         
         // Clear whatever current element reference is
         element.current = null
-    },[clickAction, doubleClickAction, multiClickAction, clickStrictMode])
+    },[clickAction, doubleClickAction, multiClickAction, clickStrictMode, clickThrottleMode])
 
     /**
      * The returned `onPointerDown` handler
