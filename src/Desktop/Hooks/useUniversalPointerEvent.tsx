@@ -17,18 +17,21 @@ type useUniversalPointerEventPropsType = {
     multiClickAction?:{
         [clickCount:number]: (event:PointerEvent)=>void
     },
-    clickStandardMode?: boolean
-} & (
-    {
-        clickCumulativeCount: true,
-        clickStrictMode?: boolean
-    }
-    |
-    {
-        clickCumulativeCount?: false | undefined,
-        clickStrictMode?: never
-    }
-)
+    clickOptions?: {
+        actionHandling: "standard" | "exact",
+    } & (
+        {
+            cumulativeCount: true,
+            strictCount?: boolean
+        }
+        |
+        {
+            cumulativeCount: false,
+            strictCount?: never
+        }
+    )
+}
+
 
 const MULTI_CLICK_SPEED = 230
 
@@ -40,9 +43,7 @@ export default function useUniversalPointerEvent(
         clickAction,
         doubleClickAction,
         multiClickAction,
-        clickStandardMode,
-        clickCumulativeCount,
-        clickStrictMode
+        clickOptions
     }:useUniversalPointerEventPropsType
 
 ):UniversalPointerEventType{
@@ -125,13 +126,13 @@ export default function useUniversalPointerEvent(
 
 
     const onPointerClickHelper = useCallback((event:PointerEvent, clickUsedValue:number)=>{
-        if (clickStandardMode || clickStandardMode == undefined){
+        if ((clickOptions && clickOptions.actionHandling == "standard") || (clickOptions == undefined)){
             pointerStandardClick(event, clickUsedValue)
         }
         else{
             pointerExactClick(event, clickUsedValue)
         }
-    },[clickStandardMode, pointerExactClick, pointerStandardClick])
+    },[clickOptions, pointerExactClick, pointerStandardClick])
 
     /**
      * Handler for click events used within `onPointerDown`
@@ -147,7 +148,7 @@ export default function useUniversalPointerEvent(
 
             clickCount.current += 1
 
-            if (!clickCumulativeCount){
+            if ((clickOptions && !clickOptions.cumulativeCount) || clickOptions == undefined){
                 onPointerClickHelper(event, clickCount.current)
             }
             else{
@@ -164,9 +165,8 @@ export default function useUniversalPointerEvent(
 
 
             clickCountTimeoutID.current = setTimeout(()=>{
-                if (clickCumulativeCount){
-                    
-                    onPointerClickHelper(event, (clickStrictMode == undefined || clickStrictMode) ? clickCount.current : clickLastValidCount.current)
+                if (clickOptions && clickOptions.cumulativeCount){
+                    onPointerClickHelper(event, (clickOptions == undefined || clickOptions.strictCount == undefined || clickOptions.strictCount == true) ? clickCount.current : clickLastValidCount.current)
                 }
                 clickCount.current = 0
                 clickLastValidCount.current = -1
@@ -176,7 +176,7 @@ export default function useUniversalPointerEvent(
         // Clear whatever current element reference is
         element.current = null
         console.log("--------")
-    },[clickCumulativeCount, onPointerClickHelper, clickAction, doubleClickAction, multiClickAction, clickStrictMode])
+    },[clickOptions, onPointerClickHelper, clickAction, doubleClickAction, multiClickAction])
 
     /**
      * The returned `onPointerDown` handler
