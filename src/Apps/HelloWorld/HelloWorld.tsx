@@ -138,11 +138,11 @@ export default function HelloWorld ({ohmylord, name, app_running_id}:HelloWorldP
     <div className="image"   style={{backgroundImage:imageURL}}
       {...useUniversalPointerEvent(
         {
-          // downAction:(event)=>{
+          // onDown:(event)=>{
           //   console.log("down", event)
           //   contextMenuDispatch({type:"HIDE"})
           // },
-          // upAction:(event)=>{
+          // onUp:(event)=>{
           //   console.log("up",event)
           // },
           clickOptions:{
@@ -150,13 +150,13 @@ export default function HelloWorld ({ohmylord, name, app_running_id}:HelloWorldP
             cumulativeCount: true,
             // strictCount: false
           },
-          clickAction() { // I just noticed this typo, idk how I didn't clock this earlier when i was typing it out, but now I know a new thing I guess (but its also not a new thing I guess since this makes sense with what I know and how im handling using `useUniversalPointerEvent`)
+          onClick() { // I just noticed this typo, idk how I didn't clock this earlier when i was typing it out, but now I know a new thing I guess (but its also not a new thing I guess since this makes sense with what I know and how im handling using `useUniversalPointerEvent`)
             console.log("u clicked me,hello")
           },
-          doubleClickAction() {
+          onDoubleClick() {
             console.log("u double clicked me, hello")
           },
-          multiClickAction:{
+          onMultiClick:{
             1(){
               console.log("single click! (this doesnt match my halo theme)")
             },
@@ -188,9 +188,10 @@ export default function HelloWorld ({ohmylord, name, app_running_id}:HelloWorldP
               console.log("click-ionaire (10)")
             }
           },
-          holdAction:{
+          onHold:{
             // action: (event)=>{console.log("im held", event)},
             action: (event)=>{
+              console.log("im held")
               contextMenuPropagation(event); 
               contextMenuDispatch({type:"SET",source:app_running_id+"bottomImage" ,options:imageContextMenuOptions, event:event});
             },

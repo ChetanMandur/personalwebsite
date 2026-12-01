@@ -7,24 +7,24 @@ type UniversalPointerEventType = {
     onPointerUp: React.PointerEventHandler<HTMLElement>
 }
 
-type useUniversalPointerEventPropsType = {
+export type useUniversalPointerEventPropsType = {
     /** User defined callback function for the `onPointerDown` action*/
-    downAction?: React.PointerEventHandler<HTMLElement>,
+    onDown?: React.PointerEventHandler<HTMLElement>,
     /** User defined callback function for the `onPointerUp` action*/
-    upAction?: React.PointerEventHandler<HTMLElement>,
+    onUp?: React.PointerEventHandler<HTMLElement>,
     /** Data for the user defined `hold` action*/
-    holdAction?:{
+    onHold?:{
         /** User defined callback function for the `onPointerHold` action */
         action: React.PointerEventHandler<HTMLElement>
         /** Optional hold duration before action is executed */
         timeout?: number
     }
     /** User defined callback function for the `onPointerClick` action */
-    clickAction?:(event:PointerEvent)=>void,
+    onClick?:(event:PointerEvent)=>void,
     /** User defined callback function for the `onPointerDoubleClick` action */
-    doubleClickAction?:(event:PointerEvent)=>void
+    onDoubleClick?:(event:PointerEvent)=>void
     /** List of actions ran at specific `click` counts */
-    multiClickAction?:{
+    onMultiClick?:{
         /** User defined callback function for the action corresponding to the `click` counts */
         [clickCount:number]: (event:PointerEvent)=>void
     },
@@ -67,12 +67,12 @@ const MULTI_CLICK_SPEED = 230
 
 export default function useUniversalPointerEvent(
     {
-        downAction, 
-        upAction,
-        holdAction,
-        clickAction,
-        doubleClickAction,
-        multiClickAction,
+        onDown, 
+        onUp,
+        onHold,
+        onClick,
+        onDoubleClick,
+        onMultiClick,
         clickOptions
     }:useUniversalPointerEventPropsType
 
@@ -102,7 +102,7 @@ export default function useUniversalPointerEvent(
      * Records the latest valid multi click event  
      * This is the multi click action that is called after the timeout 
      * @example If there are click events for 3 and 5 clicks, and the user clicks 4 times, the action for 3 clicks is fired
-     * @example If there is no `multiClickAction`, but a `clickAction`, and the user clicks >1 time, then `clickAction` is fired 
+     * @example If there is no `onMultiClick`, but a `onClick`, and the user clicks >1 time, then `onClick` is fired 
      * 
      */
     const clickLastValidCount = useRef<number>(-1)
@@ -122,23 +122,23 @@ export default function useUniversalPointerEvent(
      * @param {number} clickUsedValue - The value of number of clicks used by the handler 
      */
     const pointerStandardClick = useCallback((event:PointerEvent, clickUsedValue:number)=>{
-        if (clickUsedValue >= 1 && clickUsedValue % 1 == 0 && clickAction){
-            clickAction(event)
+        if (clickUsedValue >= 1 && clickUsedValue % 1 == 0 && onClick){
+            onClick(event)
         }
 
-        if (clickUsedValue >= 2 && clickUsedValue % 2 == 0 && doubleClickAction){
-            doubleClickAction(event)
+        if (clickUsedValue >= 2 && clickUsedValue % 2 == 0 && onDoubleClick){
+            onDoubleClick(event)
         }
 
-        if (multiClickAction){
-            Object.entries(multiClickAction).forEach(([amount, action])=>{
+        if (onMultiClick){
+            Object.entries(onMultiClick).forEach(([amount, action])=>{
                 const amountNumber = Number(amount)
                 if (clickUsedValue >= amountNumber && clickUsedValue % amountNumber == 0){
                     action(event)
                 }
             })
         }
-    },[clickAction, doubleClickAction, multiClickAction])
+    },[onClick, onDoubleClick, onMultiClick])
 
 
     /**
@@ -151,23 +151,23 @@ export default function useUniversalPointerEvent(
     const pointerExactClick = useCallback((event:PointerEvent, clickUsedValue:number)=>{
         switch (clickUsedValue) {
             case 1:
-                if (clickAction){
-                    clickAction(event)
+                if (onClick){
+                    onClick(event)
                 }
                 break;
             case 2:
-                if (doubleClickAction){
-                    doubleClickAction(event)
+                if (onDoubleClick){
+                    onDoubleClick(event)
                 }
                 break;
             default:
                 break;
         }
 
-        if (multiClickAction && multiClickAction[clickUsedValue]){
-            multiClickAction[clickUsedValue](event)
+        if (onMultiClick && onMultiClick[clickUsedValue]){
+            onMultiClick[clickUsedValue](event)
         }
-    },[clickAction, doubleClickAction, multiClickAction])
+    },[onClick, onDoubleClick, onMultiClick])
 
     /**
      * Used to help point `click` events to the correct handling implementation based on it's `actionHandling`/`clickOptions`
@@ -186,7 +186,7 @@ export default function useUniversalPointerEvent(
 
     /**
      * Handler for click events used within `onPointerDown`
-     * Handles both `clickAction`, `doubleClickAction`, and `multiClickAction`  
+     * Handles both `onClick`, `onDoubleClick`, and `onMultiClick`  
      * Called when `pointerUp` is done anywhere (ie. the `document`) after a `pointerDown` occurs on the target element  
      * @param {PointerEvent} event - The `pointerUp` event associated with the click event
     */
@@ -206,11 +206,11 @@ export default function useUniversalPointerEvent(
             else{
                 // `clickLastValidCount` is only available when `cumulativeCount` is enabled
                 if (
-                    (clickCount.current == 1 && clickAction)
+                    (clickCount.current == 1 && onClick)
                     ||
-                    (clickCount.current == 2 && doubleClickAction)
+                    (clickCount.current == 2 && onDoubleClick)
                     ||
-                    multiClickAction && multiClickAction[clickCount.current]
+                    onMultiClick && onMultiClick[clickCount.current]
                 ){
                     clickLastValidCount.current = clickCount.current
                 }
@@ -231,7 +231,7 @@ export default function useUniversalPointerEvent(
         
         // Clear whatever current element reference is
         element.current = null
-    },[clickOptions, onPointerClickHelper, clickAction, doubleClickAction, multiClickAction])
+    },[clickOptions, onPointerClickHelper, onClick, onDoubleClick, onMultiClick])
 
     /**
      * The returned `onPointerDown` handler
@@ -247,15 +247,15 @@ export default function useUniversalPointerEvent(
         // Only valid if it's the left mouse button / primary pointer button
         if (event.button === 0){
             // If a `holdAction` is defined, start the timeout for it
-            if (holdAction){
+            if (onHold){
                 holdTimeoutID.current = setTimeout(()=>{
-                    holdAction.action(event)
+                    onHold.action(event)
                     abortController.abort()
-                },holdAction.timeout ?? 1000)
+                },onHold.timeout ?? 1000)
             }
             // If a `downAction` is defined, call the action
-            if (downAction){
-                downAction(event)
+            if (onDown){
+                onDown(event)
             }
 
             // Store the target element data and attach the `onPointerClick` action
@@ -263,7 +263,7 @@ export default function useUniversalPointerEvent(
             document.addEventListener("pointerup", onPointerClick, {once:true,signal: abortController.signal})
         }
         
-    }, [downAction, holdAction, onPointerClick])
+    }, [onDown, onHold, onPointerClick])
 
     /**
      * The returned `onPointerUp` handler  
@@ -278,11 +278,11 @@ export default function useUniversalPointerEvent(
             clearTimeout(holdTimeoutID.current!)
 
             // If a `upAction` is defined, call the action
-            if (upAction){
-                upAction(event)
+            if (onUp){
+                onUp(event)
             }
         }
-    },[upAction])
+    },[onUp])
 
 
     return {onPointerDown, onPointerUp} 
