@@ -1,28 +1,58 @@
 import { useCallback, useRef} from "react"
 
 type UniversalPointerEventType = {
+    /** Final `onPointerDown` callback function */
     onPointerDown: React.PointerEventHandler<HTMLElement>,
+    /** Final `onPointerUp` callback function */
     onPointerUp: React.PointerEventHandler<HTMLElement>
 }
 
 type useUniversalPointerEventPropsType = {
+    /** User defined callback function for the `onPointerDown` action*/
     downAction?: React.PointerEventHandler<HTMLElement>,
+    /** User defined callback function for the `onPointerUp` action*/
     upAction?: React.PointerEventHandler<HTMLElement>,
+    /** Data for the user defined `hold` action*/
     holdAction?:{
+        /** User defined callback function for the `onPointerHold` action */
         action: React.PointerEventHandler<HTMLElement>
+        /** Optional hold duration before action is executed */
         timeout?: number
     }
+    /** User defined callback function for the `onPointerClick` action */
     clickAction?:(event:PointerEvent)=>void,
+    /** User defined callback function for the `onPointerDoubleClick` action */
     doubleClickAction?:(event:PointerEvent)=>void
+    /** List of actions ran at specific `click` counts */
     multiClickAction?:{
+        /** User defined callback function for the action corresponding to the `click` counts */
         [clickCount:number]: (event:PointerEvent)=>void
     },
+    /** Optional list of settings for how `click` actions are ran */
     clickOptions?: {
+        /** 
+         * Used to define how and which actions are ran  
+         * `standard` - Works how standard `onClick` and `onDoubleClick` events work; actions are ran if the 
+         * corresponding `click` amount is a multiple of the total amount of clicks  
+         * `exact` - The only actions ran are the ones whos corresponding `click` amount is the same as the total amount of click
+         */
         actionHandling: "standard" | "exact",
+
+        /** Toggle that handles whether or not click actions are done after a delay or not.  
+         * When `enabled`, click actions are only ran AFTER the timeout delay.  This causes a delay between click and action execution.  
+         * When `disabled`, click actions are only ran instantly.  The total click amount counter is reset as normal after a delay 
+        */
+        cumulativeCount: boolean
+
+        /** Handles how the total click count is counted.  
+         * When `enabled`, the total click count used to determine the action is the LAST VALID click action (ie. the last amount that had a corresponding action)  
+         * When `disabled`, the total click count will always be whatever the count is, ignoring if the count has a corresponding action  
+         * `strictCount` is never possible when `cumulativeCount = false`
+        */
+        strictCount?: boolean
     } & (
         {
             cumulativeCount: true,
-            strictCount?: boolean
         }
         |
         {
@@ -32,7 +62,7 @@ type useUniversalPointerEventPropsType = {
     )
 }
 
-
+/** The amount of time waited for a successive click */
 const MULTI_CLICK_SPEED = 230
 
 export default function useUniversalPointerEvent(
@@ -83,6 +113,14 @@ export default function useUniversalPointerEvent(
     */
     const clickCountTimeoutID = useRef<number>(-1)
 
+    /**
+     * Used to handle click events when using the `standard` handling implementation  
+     * Only executes actions that are multiples of the `clickUsedValue` amount  
+     * (The actions associated amount must also be less than or equal to the amount of `clickUsedValue`) 
+     * 
+     * @param {PointerEvent} event - The `pointerUp` event associated with the click event
+     * @param {number} clickUsedValue - The value of number of clicks used by the handler 
+     */
     const pointerStandardClick = useCallback((event:PointerEvent, clickUsedValue:number)=>{
         if (clickUsedValue >= 1 && clickUsedValue % 1 == 0 && clickAction){
             clickAction(event)
@@ -103,6 +141,13 @@ export default function useUniversalPointerEvent(
     },[clickAction, doubleClickAction, multiClickAction])
 
 
+    /**
+     * Used to handle click events when using the `exact` handling implementation  
+     * Only calls actions associated with the exact `clickUsedValue` amount
+     * 
+     * @param {PointerEvent} event - The `pointerUp` event associated with the click event
+     * @param {number} clickUsedValue - The value of number of clicks used by the handler 
+     */
     const pointerExactClick = useCallback((event:PointerEvent, clickUsedValue:number)=>{
         switch (clickUsedValue) {
             case 1:
@@ -124,7 +169,12 @@ export default function useUniversalPointerEvent(
         }
     },[clickAction, doubleClickAction, multiClickAction])
 
-
+    /**
+     * Used to help point `click` events to the correct handling implementation based on it's `actionHandling`/`clickOptions`
+     * 
+     * @param {PointerEvent} event - The `pointerUp` event associated with the click event
+     * @param {number} clickUsedValue - The value of number of clicks used by the handler 
+     */
     const onPointerClickHelper = useCallback((event:PointerEvent, clickUsedValue:number)=>{
         if ((clickOptions && clickOptions.actionHandling == "standard") || (clickOptions == undefined)){
             pointerStandardClick(event, clickUsedValue)
@@ -138,6 +188,7 @@ export default function useUniversalPointerEvent(
      * Handler for click events used within `onPointerDown`
      * Handles both `clickAction`, `doubleClickAction`, and `multiClickAction`  
      * Called when `pointerUp` is done anywhere (ie. the `document`) after a `pointerDown` occurs on the target element  
+     * @param {PointerEvent} event - The `pointerUp` event associated with the click event
     */
     const onPointerClick = useCallback((event:PointerEvent)=>{
         // Since this is coming from a `pointerUp` event attached to `document`, the `event.target` can differ from the intented element
@@ -148,10 +199,12 @@ export default function useUniversalPointerEvent(
 
             clickCount.current += 1
 
+            // If `cumulativeCount` is disabled, run the action immediately
             if ((clickOptions && !clickOptions.cumulativeCount) || clickOptions == undefined){
                 onPointerClickHelper(event, clickCount.current)
             }
             else{
+                // `clickLastValidCount` is only available when `cumulativeCount` is enabled
                 if (
                     (clickCount.current == 1 && clickAction)
                     ||
@@ -165,9 +218,12 @@ export default function useUniversalPointerEvent(
 
 
             clickCountTimeoutID.current = setTimeout(()=>{
+                // If `cumulativeCount` is enabled, include action execution within the timeout
                 if (clickOptions && clickOptions.cumulativeCount){
                     onPointerClickHelper(event, (clickOptions == undefined || clickOptions.strictCount == undefined || clickOptions.strictCount == true) ? clickCount.current : clickLastValidCount.current)
                 }
+
+                // Always reset values after successful timeout
                 clickCount.current = 0
                 clickLastValidCount.current = -1
             }, MULTI_CLICK_SPEED)
@@ -175,7 +231,6 @@ export default function useUniversalPointerEvent(
         
         // Clear whatever current element reference is
         element.current = null
-        console.log("--------")
     },[clickOptions, onPointerClickHelper, clickAction, doubleClickAction, multiClickAction])
 
     /**
