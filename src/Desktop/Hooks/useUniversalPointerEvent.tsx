@@ -4,7 +4,8 @@ type UniversalPointerEventType = {
     /** Final `onPointerDown` callback function */
     onPointerDown: React.PointerEventHandler<HTMLElement>,
     /** Final `onPointerUp` callback function */
-    onPointerUp: React.PointerEventHandler<HTMLElement>
+    onPointerUp: React.PointerEventHandler<HTMLElement>,
+    onContextMenu: React.MouseEventHandler<HTMLElement>
 }
 
 export type useUniversalPointerEventPropsType = {
@@ -18,7 +19,11 @@ export type useUniversalPointerEventPropsType = {
         action: React.PointerEventHandler<HTMLElement>
         /** Optional hold duration before action is executed */
         timeout?: number
-    }
+    },
+    onContext?:{
+        action: React.PointerEventHandler<HTMLElement>,
+        timeout?:number
+    },
     /** User defined callback function for the `onPointerClick` action */
     onClick?:(event:PointerEvent)=>void,
     /** User defined callback function for the `onPointerDoubleClick` action */
@@ -70,6 +75,7 @@ export default function useUniversalPointerEvent(
         onDown, 
         onUp,
         onHold,
+        onContext,
         onClick,
         onDoubleClick,
         onMultiClick,
@@ -88,6 +94,9 @@ export default function useUniversalPointerEvent(
      * If the pointer is not being held down, this timeout is cleared
      */
     const holdTimeoutID = useRef<number|null>(null)
+
+
+    const contextHoldTimeoutID = useRef<number|null>(null)
 
 
     // Variables used for managing the `click` events
@@ -253,6 +262,12 @@ export default function useUniversalPointerEvent(
                     abortController.abort()
                 },onHold.timeout ?? 1000)
             }
+            if (event.pointerType == "touch" && onContext){
+                contextHoldTimeoutID.current = setTimeout(()=>{
+                    onContext.action(event)
+                    abortController.abort()
+                }, onContext.timeout ?? 500)
+            }
             // If a `downAction` is defined, call the action
             if (onDown){
                 onDown(event)
@@ -263,7 +278,7 @@ export default function useUniversalPointerEvent(
             document.addEventListener("pointerup", onPointerClick, {once:true,signal: abortController.signal})
         }
         
-    }, [onDown, onHold, onPointerClick])
+    }, [onContext, onDown, onHold, onPointerClick])
 
     /**
      * The returned `onPointerUp` handler  
@@ -276,6 +291,7 @@ export default function useUniversalPointerEvent(
         if (event.button === 0){
             // Clear the current hold timeout
             clearTimeout(holdTimeoutID.current!)
+            clearTimeout(contextHoldTimeoutID.current!)
 
             // If a `upAction` is defined, call the action
             if (onUp){
@@ -284,7 +300,13 @@ export default function useUniversalPointerEvent(
         }
     },[onUp])
 
+    const onContextMenu = useCallback((event:React.MouseEvent<HTMLElement>)=>{
+        if (onContext){
+            onContext.action(event as React.PointerEvent<HTMLElement>)
+        }
+    },[onContext])
 
-    return {onPointerDown, onPointerUp} 
+
+    return {onPointerDown, onPointerUp, onContextMenu} 
 
 }

@@ -190,19 +190,20 @@ export default function HelloWorld ({ohmylord, name, app_running_id}:HelloWorldP
           },
           onHold:{
             // action: (event)=>{console.log("im held", event)},
-            action: (event)=>{
+            action: ()=>{
               console.log("im held")
-              contextMenuPropagation(event); 
-              contextMenuDispatch({type:"SET",source:app_running_id+"bottomImage" ,options:imageContextMenuOptions, event:event});
             },
-            timeout:500
+          },
+          onContext:{
+            action(event){
+              console.log("yo", event.pointerType)
+              contextMenuPropagation(event)
+              contextMenuDispatch({type:"SET",source:app_running_id+"bottomImage" ,options:imageContextMenuOptions, event:event})
+            }
           }
+
         }
       )} 
-      onContextMenu={(event)=>{
-        contextMenuPropagation(event); 
-        contextMenuDispatch({type:"SET",source:app_running_id+"bottomImage" ,options:imageContextMenuOptions, event:event});
-        }} 
       onMouseMove={(event)=>{if (contextMenuData.source != app_running_id+"bottomImage"){
         tooltipDispatch({type:"SET", event: event, duration: 0 , data:"Right click me!", dataType:"TEXT"})
       }}}
