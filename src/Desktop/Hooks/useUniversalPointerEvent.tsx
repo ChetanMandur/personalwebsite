@@ -1,4 +1,5 @@
 import { useCallback, useRef} from "react"
+import { contextMenuPropagation } from "../Contexts/ContextMenuContext"
 
 type UniversalPointerEventType = {
     /** Final `onPointerDown` callback function */
@@ -262,8 +263,10 @@ export default function useUniversalPointerEvent(
                     abortController.abort()
                 },onHold.timeout ?? 1000)
             }
+            // If a `onContext` action is defined, and the pointer is tocuh, start the timeout 
             if (event.pointerType == "touch" && onContext){
                 contextHoldTimeoutID.current = setTimeout(()=>{
+                    contextMenuPropagation(event)
                     onContext.action(event)
                     abortController.abort()
                 }, onContext.timeout ?? 500)
@@ -289,7 +292,7 @@ export default function useUniversalPointerEvent(
 
         // Only valid if it's the left mouse button / primary pointer button
         if (event.button === 0){
-            // Clear the current hold timeout
+            // Clear the current timeouts for hold actions
             clearTimeout(holdTimeoutID.current!)
             clearTimeout(contextHoldTimeoutID.current!)
 
@@ -302,6 +305,7 @@ export default function useUniversalPointerEvent(
 
     const onContextMenu = useCallback((event:React.MouseEvent<HTMLElement>)=>{
         if (onContext){
+            contextMenuPropagation(event)
             onContext.action(event as React.PointerEvent<HTMLElement>)
         }
     },[onContext])
