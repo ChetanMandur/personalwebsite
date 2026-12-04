@@ -7,6 +7,7 @@ import { useContext } from "react";
 import { ContextMenuContext, contextMenuPropagation } from "./Contexts/ContextMenuContext";
 import { TooltipContext } from "./Contexts/TooltipContext";
 import Tooltip from "./Tooltip/Tooltip";
+import useUniversalPointerEvent from "./Hooks/useUniversalPointerEvent";
 
 
 
@@ -16,17 +17,21 @@ export default function Desktop() {
   return (
       <div className="desktop"
         id="desktop" 
-        onMouseDown={()=>{
-          if(contextMenuData.visible){
-            contextMenuDispatch({type:"HIDE"})
+        {...useUniversalPointerEvent({
+          onDown(){
+            if(contextMenuData.visible){
+              contextMenuDispatch({type:"HIDE"})
+            }
+          },
+          onContext:{
+            action(event){
+              contextMenuPropagation(event);
+              if(contextMenuData.visible){
+                contextMenuDispatch({type:"HIDE"})
+              }
+            }
           }
-        }}
-        onContextMenu={(event)=>{
-          contextMenuPropagation(event);
-          if(contextMenuData.visible){
-            contextMenuDispatch({type:"HIDE"})
-          }
-        }}
+        })}
       >
         <UserSpace/>
         <Taskbar/>
