@@ -305,7 +305,7 @@ export default function useUniversalPointerEvent(
 
     const onContextMenu = useCallback((event:React.MouseEvent<HTMLElement>)=>{
         if (onContext){
-            contextMenuPropagation(event)
+            contextMenuPropagation(event as React.PointerEvent<HTMLElement>)
             onContext.action(event as React.PointerEvent<HTMLElement>)
         }
     },[onContext])

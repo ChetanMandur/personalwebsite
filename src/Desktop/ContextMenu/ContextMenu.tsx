@@ -1,12 +1,13 @@
 import React, { useContext, useLayoutEffect, useRef, useState } from "react"
 import "./ContextMenu.css"
-import { ContextMenuContext, contextMenuPropagation } from "../Contexts/ContextMenuContext"
+import { ContextMenuContext, ContextMenuContextType, contextMenuPropagation } from "../Contexts/ContextMenuContext"
+import useUniversalPointerEvent from "../Hooks/useUniversalPointerEvent";
 
 
 
 export default function ContextMenu(){
     const contextMenuRef = useRef<HTMLDivElement>(null);
-    const {contextMenuDispatch,contextMenuData}=useContext(ContextMenuContext)
+    const {contextMenuData}=useContext(ContextMenuContext)
     const [height, setHeight] = useState(0)
 
     useLayoutEffect(()=>{
@@ -27,21 +28,32 @@ export default function ContextMenu(){
             { 
             Object.entries(contextMenuData.options).map((option, index)=>{
 
-            return(
-                <div key={index+"contextMenuOption"} className="context-menu-option"
-                    onMouseDown={(event)=>{
-                        contextMenuPropagation(event)
-                    }}
-                    onClick={()=>{
-                        option[1]()
-                        contextMenuDispatch({type:"HIDE"})
-                    }}
-                >
-                    {option[0]}
-                </div>
-            )
+                return <ContextMenuOption option={option} index={index} />
             })
             }
+        </div>
+    )
+}
+
+// top 10 typing of all time
+function ContextMenuOption({option,index}:{option:[string, ContextMenuContextType["contextMenuData"]["options"][keyof ContextMenuContextType["contextMenuData"]["options"]]], index:number}){
+    const {contextMenuDispatch} = useContext(ContextMenuContext)
+    
+    return(
+        <div key={index+"contextMenuOption"} className="context-menu-option"
+            {...useUniversalPointerEvent({
+                onDown(event){
+                    contextMenuPropagation(event)
+                },
+                onClick(event) {
+                    event.stopPropagation()
+                    event.preventDefault()
+                    option[1]()
+                    contextMenuDispatch({type:"HIDE"})  
+                },
+            })}
+        >
+            {option[0]}
         </div>
     )
 }

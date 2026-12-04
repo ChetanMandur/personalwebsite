@@ -2,7 +2,7 @@ import React, { createContext } from "react"
 
 
 export type ContextMenuOptions = {
-    [key:string]: (event?:React.MouseEvent)=>(void)
+    [key:string]: (event?:React.PointerEvent)=>(void)
 }
 
 export type ContextMenuProperties = {
@@ -16,7 +16,7 @@ export type ContextMenuProperties = {
 export type ContextMenuReducerAction = 
   { type: "SET", // For the "SET" action
     source?:string, // (Optional) the source of the ContextMenu
-    event: React.MouseEvent,  // The MouseEvent given with 'onContextMenu' event listener
+    event: React.PointerEvent,  // The PointerEvent given with 'onContextMenu' event listener from `useUniversalPointerEvents`
     options: ContextMenuOptions // The list of options/buttons to be within the ContextMenu
   } 
   | 
@@ -24,7 +24,7 @@ export type ContextMenuReducerAction =
     type:"HIDE" //For the "HIDE" action
   }
 
-export function contextMenuPropagation(event: React.MouseEvent){
+export function contextMenuPropagation(event: React.PointerEvent){
   event.stopPropagation();
   event.preventDefault()
 }
