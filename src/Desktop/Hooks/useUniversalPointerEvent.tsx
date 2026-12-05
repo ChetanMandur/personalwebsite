@@ -128,10 +128,10 @@ export default function useUniversalPointerEvent(
      * Only executes actions that are multiples of the `clickUsedValue` amount  
      * (The actions associated amount must also be less than or equal to the amount of `clickUsedValue`) 
      * 
-     * @param {PointerEvent} event - The `pointerUp` event associated with the click event
+     * @param {React.PointerEvent<HTMLElement>} event - The `pointerUp` event associated with the click event
      * @param {number} clickUsedValue - The value of number of clicks used by the handler 
      */
-    const pointerStandardClick = useCallback((event:PointerEvent, clickUsedValue:number)=>{
+    const pointerStandardClick = useCallback((event:React.PointerEvent<HTMLElement>, clickUsedValue:number)=>{
         if (clickUsedValue >= 1 && clickUsedValue % 1 == 0 && onClick){
             onClick(event)
         }
@@ -155,10 +155,10 @@ export default function useUniversalPointerEvent(
      * Used to handle click events when using the `exact` handling implementation  
      * Only calls actions associated with the exact `clickUsedValue` amount
      * 
-     * @param {PointerEvent} event - The `pointerUp` event associated with the click event
+     * @param {React.PointerEvent<HTMLElement>} event - The `pointerUp` event associated with the click event
      * @param {number} clickUsedValue - The value of number of clicks used by the handler 
      */
-    const pointerExactClick = useCallback((event:PointerEvent, clickUsedValue:number)=>{
+    const pointerExactClick = useCallback((event:React.PointerEvent<HTMLElement>, clickUsedValue:number)=>{
         switch (clickUsedValue) {
             case 1:
                 if (onClick){
@@ -182,10 +182,10 @@ export default function useUniversalPointerEvent(
     /**
      * Used to help point `click` events to the correct handling implementation based on it's `actionHandling`/`clickOptions`
      * 
-     * @param {PointerEvent} event - The `pointerUp` event associated with the click event
+     * @param {React.PointerEvent<HTMLElement>} event - The `pointerUp` event associated with the click event
      * @param {number} clickUsedValue - The value of number of clicks used by the handler 
      */
-    const onPointerClickHelper = useCallback((event:PointerEvent, clickUsedValue:number)=>{
+    const onPointerClickHelper = useCallback((event:React.PointerEvent<HTMLElement>, clickUsedValue:number)=>{
         if ((clickOptions && clickOptions.actionHandling == "standard") || (clickOptions == undefined)){
             pointerStandardClick(event, clickUsedValue)
         }
@@ -200,7 +200,7 @@ export default function useUniversalPointerEvent(
      * Called when `pointerUp` is done anywhere (ie. the `document`) after a `pointerDown` occurs on the target element  
      * @param {PointerEvent} event - The `pointerUp` event associated with the click event
     */
-    const onPointerClick = useCallback((event:PointerEvent)=>{
+    const onPointerClick = useCallback((event:React.PointerEvent<HTMLElement>)=>{
         // Since this is coming from a `pointerUp` event attached to `document`, the `event.target` can differ from the intented element
         // Need to check if `pointerUp` occured on the element we are targetting
         if (event.target == element.current){
@@ -278,7 +278,9 @@ export default function useUniversalPointerEvent(
 
             // Store the target element data and attach the `onPointerClick` action
             element.current = event.target
-            document.addEventListener("pointerup", onPointerClick, {once:true,signal: abortController.signal})
+            document.addEventListener("pointerup", ()=>{
+                onPointerClick(event)
+            }, {once:true,signal: abortController.signal})
         }
         
     }, [onContext, onDown, onHold, onPointerClick])
