@@ -26,13 +26,13 @@ export type useUniversalPointerEventPropsType = {
         timeout?:number
     },
     /** User defined callback function for the `onPointerClick` action */
-    onClick?:(event:PointerEvent)=>void,
+    onClick?:React.PointerEventHandler<HTMLElement>,
     /** User defined callback function for the `onPointerDoubleClick` action */
-    onDoubleClick?:(event:PointerEvent)=>void
+    onDoubleClick?:React.PointerEventHandler<HTMLElement>
     /** List of actions ran at specific `click` counts */
     onMultiClick?:{
         /** User defined callback function for the action corresponding to the `click` counts */
-        [clickCount:number]: (event:PointerEvent)=>void
+        [clickCount:number]: React.PointerEventHandler<HTMLElement>
     },
     /** Optional list of settings for how `click` actions are ran */
     clickOptions?: {
