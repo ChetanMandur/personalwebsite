@@ -7,6 +7,7 @@ import { MediaViewerProps } from "../MediaViewer/MediaViewer"
 import { pathClean, doesPathExist, pathToArray, arrayToPath, folderItemType, fileThumbnailGetter, getParentPath, getChildItemName } from "./FileExplorerHelpers"
 import { TooltipContext } from "../../Desktop/Contexts/TooltipContext"
 import { SystemAlertProps } from "../SystemAlert/SystemAlert"
+import useUniversalPointerEvent from "../../Desktop/Hooks/useUniversalPointerEvent"
 
 export type FileExplorerProps = AppRunningID & {
     path: string
@@ -61,7 +62,6 @@ export default function FileExplorer({path, app_running_id}:FileExplorerProps){
     //Contexts that are used 
     const {contextMenuDispatch} = useContext(ContextMenuContext)
     const {runningAppsDispatch} = useContext(RunningAppsContext)
-    const {tooltipDispatch} = useContext(TooltipContext)
     
 
     //Used for when component is mounted
@@ -273,7 +273,7 @@ export default function FileExplorer({path, app_running_id}:FileExplorerProps){
      * @param item - The item (of type `FolderEntry`)
      * @param event - The mouse event from the onClick handler
      */
-    function itemClickedHandler(item: FolderEntry, event: React.MouseEvent<HTMLDivElement, MouseEvent>){
+    function itemClickedHandler(item: FolderEntry, event: React.PointerEvent<HTMLElement>){
         event.stopPropagation();
         if (selected != item[0]){
             setSelected(item[0])
@@ -285,7 +285,7 @@ export default function FileExplorer({path, app_running_id}:FileExplorerProps){
      * @param item - The item that was double clicked
      * @param event - The mouse event from the onDoubleClick handler
      */
-    function itemDoubleClickedHandler(item: FolderEntry, event: React.MouseEvent<HTMLDivElement, MouseEvent>){
+    function itemDoubleClickedHandler(item: FolderEntry, event: React.PointerEvent<HTMLElement>){
         event.stopPropagation();
         pathEnter(currentFolder.path + "/" +item[0])
         setSelected("")
@@ -512,12 +512,21 @@ export default function FileExplorer({path, app_running_id}:FileExplorerProps){
             This is where the UI displaying each item of the folder is made
         */}
         <div className="folder-content" 
-            onClick={()=>{setSelected("")}} 
-            onContextMenu={(event)=>{
-                contextMenuPropagation(event); 
-                setSelected("");
-                contextMenuDispatch({type:"SET",event:event, options:toggleHiddenFilesContextMenu});
-            }}
+            {
+                ...useUniversalPointerEvent({
+                    onContext:{
+                        action(event){
+                            contextMenuPropagation(event); 
+                            setSelected("")
+                            contextMenuDispatch({type:"SET",event:event, options:toggleHiddenFilesContextMenu});
+
+                        }
+                    },
+                    onClick(){
+                        setSelected("");
+                    }
+                })
+            }
         >
             {
                 // For each item in the current folder, map it into a item class
@@ -527,66 +536,121 @@ export default function FileExplorer({path, app_running_id}:FileExplorerProps){
                     if (itemType == "BOOLEAN"){
                         return(null)
                     }
-                    const itemStyle = (selected == item[0]) ? ("selected") : ("")
 
                     if ((item[1] as MyFileSystemFile|MyFileSystemFolder).hidden && !showHidden){
                         return null
                     }
+
+                    const itemStyle = (selected == item[0]) ? ("selected") : ("")
                     
                     return(
-                        <div className={"item " + itemStyle} key={item[0]+"contentItem"} 
-                            onContextMenu={(event)=>{
-                                if (itemType == "FOLDER"){
-                                    contextMenuPropagation(event)
-                                    setSelected(item[0]);
-                                    contextMenuDispatch({
-                                        type: "SET",
-                                        event: event,
-                                        options:{
-                                            "Open in the background": ()=>{
-                                                runningAppsDispatch({
-                                                    type:"ADD",
-                                                    app_name:"FileExplorer",
-                                                    props: {
-                                                        path: currentFolder.path + "/" + item[0]
-                                                    } as FileExplorerProps
-                                                });
-                                                runningAppsDispatch({
-                                                    type:"UPDATE-APP-FOCUS",
-                                                    app_running_id: app_running_id
-                                                })
-                                            },
-                                            "Open in new window": ()=>{
-                                                runningAppsDispatch({
-                                                    type:"ADD",
-                                                    app_name:"FileExplorer",
-                                                    props: {
-                                                        path: currentFolder.path + "/" + item[0]
-                                                    } as FileExplorerProps
-                                                });
-                                            },
-                                            
-                                        } as ContextMenuOptions
-                                    })
-                                }
-                            }}  
-                            onClick={(event)=>{requestAnimationFrame(()=>{itemClickedHandler(item, event);})}}
-                            onDoubleClick={(event)=>{requestAnimationFrame(()=>{itemDoubleClickedHandler(item,event)})}}
-                            onMouseMove={(event)=>{tooltipDispatch({type:"SET", event: event, data:item[0], dataType:"TEXT"})}}
-                            draggable= {itemType == "FILE" ? "true" : "false"}
-                            onDragStart={(event)=>{
-                                tooltipDispatch({type:"HIDE"})
-                                event.dataTransfer.setData("myfilesystem/filepath", pathClean(currentFolder.path + "/" +item[0]))
+                        <FileExplorerContentItem
+                            {...{
+                                item,
+                                itemType,
+                                itemStyle,
+                                setSelected,
+                                currentFolder,
+                                itemClickedHandler,
+                                itemDoubleClickedHandler,
+                                app_running_id
                             }}
-                        >
-                            {/* goated  */}
-                            <div className="icon"><img draggable= "false" src={itemType == "FILE" ? fileThumbnailGetter((item[1] as MyFileSystemFile).type as MyFileSystemFile["type"]) :"apps/FileExplorer/folder-open[535397].svg"} alt="" /></div>
-                            <div className="name">{(item[0])}</div>
-                        </div>
+                        />
                     )
                 })
             }
         </div>
     </div>
+    )
+}
+
+type FileExplorerContentItemType = {
+    item:FolderEntry,
+    itemType: ReturnType<typeof folderItemType>,
+    itemStyle: "selected" | "",
+    setSelected: (value: React.SetStateAction<string>) => void,
+    currentFolder:CurrentFolder,
+
+    itemClickedHandler(item: FolderEntry, event: React.PointerEvent<HTMLElement>): void
+    itemDoubleClickedHandler(item: FolderEntry, event: React.PointerEvent<HTMLElement>): void
+
+} & AppRunningID
+
+function FileExplorerContentItem(
+    {
+        item,
+        itemType,
+        itemStyle,
+        setSelected,
+        currentFolder,
+        itemClickedHandler,
+        itemDoubleClickedHandler,
+        app_running_id
+    }:FileExplorerContentItemType
+){
+    const {contextMenuDispatch} = useContext(ContextMenuContext)
+    const {runningAppsDispatch} = useContext(RunningAppsContext)
+    const {tooltipDispatch} = useContext(TooltipContext)
+    return(
+        <div className={"item " + itemStyle} key={item[0]+"contentItem"} 
+            {
+                ...useUniversalPointerEvent({
+                    onContext:{
+                        action(event){
+                            if (itemType == "FOLDER"){
+                                contextMenuPropagation(event)
+                                setSelected(item[0]);
+                                contextMenuDispatch({
+                                    type: "SET",
+                                    event: event,
+                                    options:{
+                                        "Open in the background": ()=>{
+                                            runningAppsDispatch({
+                                                type:"ADD",
+                                                app_name:"FileExplorer",
+                                                props: {
+                                                    path: currentFolder.path + "/" + item[0]
+                                                } as FileExplorerProps
+                                            });
+                                            runningAppsDispatch({
+                                                type:"UPDATE-APP-FOCUS",
+                                                app_running_id: app_running_id
+                                            })
+                                        },
+                                        "Open in new window": ()=>{
+                                            runningAppsDispatch({
+                                                type:"ADD",
+                                                app_name:"FileExplorer",
+                                                props: {
+                                                    path: currentFolder.path + "/" + item[0]
+                                                } as FileExplorerProps
+                                            });
+                                        },
+                                        
+                                    } as ContextMenuOptions
+                                })
+                            }
+                        }
+                    },
+                    onClick(event){
+                        itemClickedHandler(item, event)
+                    },
+                    onDoubleClick(event){
+                        itemDoubleClickedHandler(item, event)
+                    }
+
+                })
+            }
+            onMouseMove={(event)=>{tooltipDispatch({type:"SET", event: event, data:item[0], dataType:"TEXT"})}}
+            draggable= {itemType == "FILE" ? "true" : "false"}
+            onDragStart={(event)=>{
+                tooltipDispatch({type:"HIDE"})
+                event.dataTransfer.setData("myfilesystem/filepath", pathClean(currentFolder.path + "/" +item[0]))
+            }}
+        >
+            {/* goated  */}
+            <div className="icon"><img draggable= "false" src={itemType == "FILE" ? fileThumbnailGetter((item[1] as MyFileSystemFile).type as MyFileSystemFile["type"]) :"apps/FileExplorer/folder-open[535397].svg"} alt="" /></div>
+            <div className="name">{(item[0])}</div>
+        </div>
     )
 }
