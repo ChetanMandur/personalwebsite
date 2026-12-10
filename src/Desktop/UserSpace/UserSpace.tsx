@@ -37,8 +37,8 @@ export default function UserSpace(){
 
     runningAppsDispatch({
       type:"ADD",
-      app_name:"HelloWorld",
-      app_running_id:"OnBootHelloWorld"
+      app_name:"FileExplorer",
+      app_running_id:"OnBootTestApp"
     })
 
     return () =>{
@@ -50,7 +50,7 @@ export default function UserSpace(){
 
       runningAppsDispatch({
         type:"DELETE",
-        app_running_id:"OnBootHelloWorld"
+        app_running_id:"OnBootTestApp"
       })
     }
   },[runningAppsDispatch])

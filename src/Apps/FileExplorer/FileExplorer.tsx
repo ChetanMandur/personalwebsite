@@ -523,7 +523,13 @@ export default function FileExplorer({path, app_running_id}:FileExplorerProps){
                         }
                     },
                     onClick(){
+                        console.log("content")
                         setSelected("");
+                    },
+                    onMultiClick:{
+                        1(){
+                            console.log('hi do u see me?')
+                        }
                     }
                 })
             }
@@ -633,6 +639,7 @@ function FileExplorerContentItem(
                         }
                     },
                     onClick(event){
+                        console.log("content item")
                         itemClickedHandler(item, event)
                     },
                     onDoubleClick(event){

@@ -19,6 +19,7 @@ export default function Desktop() {
         id="desktop" 
         {...useUniversalPointerEvent({
           onDown(){
+            console.log("desktop (down)")
             if(contextMenuData.visible){
               contextMenuDispatch({type:"HIDE"})
             }
