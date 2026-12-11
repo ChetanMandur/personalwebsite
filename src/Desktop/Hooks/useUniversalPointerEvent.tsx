@@ -9,6 +9,16 @@ type UniversalPointerEventType = {
     onContextMenu: React.MouseEventHandler<HTMLElement>
 }
 
+type PointerPropType = {
+    /** User defined callback function for the associated pointer action */
+    action: React.PointerEventHandler<HTMLElement>,
+}
+
+type PointerPropPropagationOptionsType = {
+    /** Stops any ancestors from running their event */
+    stopPropagation?: boolean
+}
+
 export type useUniversalPointerEventPropsType = {
     /** User defined callback function for the `onPointerDown` action*/
     onDown?: React.PointerEventHandler<HTMLElement>,
@@ -25,15 +35,18 @@ export type useUniversalPointerEventPropsType = {
         action: React.PointerEventHandler<HTMLElement>,
         timeout?:number
     },
-    /** User defined callback function for the `onPointerClick` action */
-    onClick?:React.PointerEventHandler<HTMLElement>,
-    /** User defined callback function for the `onPointerDoubleClick` action */
-    onDoubleClick?:React.PointerEventHandler<HTMLElement>
-    /** List of actions ran at specific `click` counts */
+    /** Data for the user defined `onClick` action */
+    onClick?: PointerPropType & PointerPropPropagationOptionsType
+    /** Data for the `onDoubleClick` action */
+    onDoubleClick?:PointerPropType & PointerPropPropagationOptionsType
+    /** Data for the `onMultiClick` action*/
     onMultiClick?:{
-        /** User defined callback function for the action corresponding to the `click` counts */
-        [clickCount:number]: React.PointerEventHandler<HTMLElement>
-    },
+        /** List of actions ran at specific `click` counts */
+        actions:{
+            /** User defined callback function for the action corresponding to the `click` counts */
+            [clickCount:number]: React.PointerEventHandler<HTMLElement>
+        }
+    } & PointerPropPropagationOptionsType,
     /** Optional list of settings for how `click` actions are ran */
     clickOptions?: {
         /** 
@@ -160,15 +173,15 @@ export default function useUniversalPointerEvent(
      */
     const pointerStandardClick = useCallback((event:React.PointerEvent<HTMLElement>, clickUsedValue:number)=>{
         if (clickUsedValue >= 1 && clickUsedValue % 1 == 0 && onClick && CLICK_VALID.current.SINGLE){
-            onClick(event)
+            onClick.action(event)
         }
 
         if (clickUsedValue >= 2 && clickUsedValue % 2 == 0 && onDoubleClick && CLICK_VALID.current.DOUBLE){
-            onDoubleClick(event)
+            onDoubleClick.action(event)
         }
 
         if (onMultiClick && CLICK_VALID.current.MULTI){
-            Object.entries(onMultiClick).forEach(([amount, action])=>{
+            Object.entries(onMultiClick.actions).forEach(([amount, action])=>{
                 const amountNumber = Number(amount)
                 if (clickUsedValue >= amountNumber && clickUsedValue % amountNumber == 0){
                     action(event)
@@ -189,20 +202,20 @@ export default function useUniversalPointerEvent(
         switch (clickUsedValue) {
             case 1:
                 if (onClick && CLICK_VALID.current.SINGLE){
-                    onClick(event)
+                    onClick.action(event)
                 }
                 break;
             case 2:
                 if (onDoubleClick && CLICK_VALID.current.DOUBLE){
-                    onDoubleClick(event)
+                    onDoubleClick.action(event)
                 }
                 break;
             default:
                 break;
         }
 
-        if (onMultiClick && onMultiClick[clickUsedValue] && CLICK_VALID.current.MULTI){
-            onMultiClick[clickUsedValue](event)
+        if (onMultiClick && onMultiClick.actions[clickUsedValue] && CLICK_VALID.current.MULTI){
+            onMultiClick.actions[clickUsedValue](event)
         }
     },[onClick, onDoubleClick, onMultiClick])
 
@@ -247,7 +260,7 @@ export default function useUniversalPointerEvent(
                     ||
                     (clickCount.current == 2 && onDoubleClick)
                     ||
-                    onMultiClick && onMultiClick[clickCount.current]
+                    onMultiClick && onMultiClick.actions[clickCount.current]
                 ){
                     clickLastValidCount.current = clickCount.current
                 }
@@ -321,9 +334,18 @@ export default function useUniversalPointerEvent(
             ){
                 // Update the current locks to match current valid clicks
                 CLICK_LOCK = {
-                    SINGLE: CLICK_LOCK.SINGLE || CLICK_VALID.current.SINGLE,
-                    DOUBLE: CLICK_LOCK.DOUBLE || CLICK_VALID.current.DOUBLE,
-                    MULTI: CLICK_LOCK.MULTI || CLICK_VALID.current.MULTI 
+                    SINGLE: CLICK_LOCK.SINGLE || (
+                        CLICK_VALID.current.SINGLE && 
+                        (onClick!.stopPropagation == undefined || onClick!.stopPropagation == true)
+                    ),
+                    DOUBLE: CLICK_LOCK.DOUBLE || (
+                        CLICK_VALID.current.DOUBLE && 
+                        (onDoubleClick!.stopPropagation == undefined || onDoubleClick!.stopPropagation == true)
+                    ),
+                    MULTI: CLICK_LOCK.MULTI || (
+                        CLICK_VALID.current.MULTI && 
+                        (onMultiClick?.stopPropagation == undefined || onMultiClick?.stopPropagation == true)
+                    )
                 }
                 
                 // Ready the `click` event on the incoming `pointerup` event

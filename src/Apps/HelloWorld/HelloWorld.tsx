@@ -150,42 +150,48 @@ export default function HelloWorld ({ohmylord, name, app_running_id}:HelloWorldP
             cumulativeCount: true,
             // strictCount: false
           },
-          onClick() { // I just noticed this typo, idk how I didn't clock this earlier when i was typing it out, but now I know a new thing I guess (but its also not a new thing I guess since this makes sense with what I know and how im handling using `useUniversalPointerEvent`)
-            console.log("u clicked me,hello")
+          onClick:{ 
+            action(){ // I just noticed this typo, idk how I didn't clock this earlier when i was typing it out, but now I know a new thing I guess (but its also not a new thing I guess since this makes sense with what I know and how im handling using `useUniversalPointerEvent`)
+              console.log("u clicked me,hello")
+            }
           },
-          onDoubleClick() {
-            console.log("u double clicked me, hello")
+          onDoubleClick:{
+            action(){
+              console.log("u double clicked me, hello")
+            }
           },
           onMultiClick:{
-            1(){
+            actions:{
+              1(){
               console.log("single click! (this doesnt match my halo theme)")
-            },
-            2: ()=>{
-              console.log("double click!")
-            },
-            3: ()=>{
-              console.log("triple click!")
-            },
-            4:()=>{
-              console.log("over-click (4)")
-            },
-            5:()=>{
-              console.log("click-tacular (5)")
-            },
-            6:()=>{
-              console.log("click-trocity (6)")
-            },
-            7:()=>{
-              console.log("click-imanjaro (7)")
-            },
-            8:()=>{
-              console.log("click-tastrophe (8)")
-            },
-            9:()=>{
-              console.log("click-pocalypse (9)")
-            },
-            10:()=>{
-              console.log("click-ionaire (10)")
+              },
+              2: ()=>{
+                console.log("double click!")
+              },
+              3: ()=>{
+                console.log("triple click!")
+              },
+              4:()=>{
+                console.log("over-click (4)")
+              },
+              5:()=>{
+                console.log("click-tacular (5)")
+              },
+              6:()=>{
+                console.log("click-trocity (6)")
+              },
+              7:()=>{
+                console.log("click-imanjaro (7)")
+              },
+              8:()=>{
+                console.log("click-tastrophe (8)")
+              },
+              9:()=>{
+                console.log("click-pocalypse (9)")
+              },
+              10:()=>{
+                console.log("click-ionaire (10)")
+              }
             }
           },
           onHold:{

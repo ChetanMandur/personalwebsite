@@ -15,9 +15,11 @@ function AppEntry({name, properties}:{name:string, properties:AppProperties}){
     <div className="app-entry" key={name+"startMenuEntry"}
       {
         ...useUniversalPointerEvent({
-          onClick() {
-            runningAppsDispatch({type:"ADD", app_name:name})
-            setStartMenuOpen(false)
+          onClick:{
+            action(){
+              runningAppsDispatch({type:"ADD", app_name:name})
+              setStartMenuOpen(false)
+            }
           },
         })
       }
@@ -37,9 +39,11 @@ export default function StartMenu(){
 
   const fileExplorerUniversalPointerEvent = useCallback((defaultPath:string)=>{
     return {
-      onClick() {
-        runningAppsDispatch({type:"ADD", app_name:"FileExplorer", props:{path:defaultPath} as FileExplorerProps})
-        setStartMenuOpen(false)
+      onClick:{
+        action(){
+          runningAppsDispatch({type:"ADD", app_name:"FileExplorer", props:{path:defaultPath} as FileExplorerProps})
+          setStartMenuOpen(false)
+        }
       },
     } as useUniversalPointerEventPropsType
   },[runningAppsDispatch, setStartMenuOpen])
@@ -68,18 +72,20 @@ export default function StartMenu(){
         <div className="common-border action-button" {...useUniversalPointerEvent(fileExplorerUniversalPointerEvent("Documents"))}> <img src="system/images/StartMenu/folder-open[486674].svg" alt="" /> Documents</div>
         <div className="common-border action-button"
         {...useUniversalPointerEvent({
-          onClick() {
-            runningAppsDispatch({
-              type:"ADD",
-              app_name:"SystemAlert",
-              props:{
-                title:"Error",
-                titleDetails:"Feature Not Implemented",
-                message:"The Settings app does not exist yet!\n I'm sorry to disappoint :(\nComing soon!",
-                closeButton:{enabled:true, text:"Lame."}
-              } as SystemAlertProps
-            }); 
-            setStartMenuOpen(false)
+          onClick:{
+            action(){
+              runningAppsDispatch({
+                type:"ADD",
+                app_name:"SystemAlert",
+                props:{
+                  title:"Error",
+                  titleDetails:"Feature Not Implemented",
+                  message:"The Settings app does not exist yet!\n I'm sorry to disappoint :(\nComing soon!",
+                  closeButton:{enabled:true, text:"Lame."}
+                } as SystemAlertProps
+              }); 
+              setStartMenuOpen(false)
+            }
           },
         })}
         >

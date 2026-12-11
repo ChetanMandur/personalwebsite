@@ -522,13 +522,17 @@ export default function FileExplorer({path, app_running_id}:FileExplorerProps){
 
                         }
                     },
-                    onClick(){
-                        console.log("content")
-                        setSelected("");
+                    onClick:{
+                        action(){
+                            console.log("content")
+                            setSelected("");
+                        }
                     },
                     onMultiClick:{
-                        1(){
-                            console.log('hi do u see me?')
+                        actions:{
+                            1(){
+                                console.log('hi do u see me?')
+                            }
                         }
                     }
                 })
@@ -638,14 +642,18 @@ function FileExplorerContentItem(
                             }
                         }
                     },
-                    onClick(event){
-                        console.log("content item")
-                        itemClickedHandler(item, event)
+                    onClick:{
+                        action(event){
+                            console.log("content item")
+                            itemClickedHandler(item, event)
+                        },
                     },
-                    onDoubleClick(event){
-                        itemDoubleClickedHandler(item, event)
-                    }
+                    onDoubleClick:{
+                        action(event){
+                            itemDoubleClickedHandler(item, event)
 
+                        }
+                    }
                 })
             }
             onMouseMove={(event)=>{tooltipDispatch({type:"SET", event: event, data:item[0], dataType:"TEXT"})}}

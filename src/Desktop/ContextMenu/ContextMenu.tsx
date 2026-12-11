@@ -45,11 +45,11 @@ function ContextMenuOption({option,index}:{option:[string, ContextMenuContextTyp
                 onDown(event){
                     contextMenuPropagation(event)
                 },
-                onClick(event) {
-                    event.stopPropagation()
-                    event.preventDefault()
-                    option[1]()
-                    contextMenuDispatch({type:"HIDE"})  
+                onClick:{
+                    action(){
+                        option[1]()
+                        contextMenuDispatch({type:"HIDE"})  
+                    }
                 },
             })}
         >
