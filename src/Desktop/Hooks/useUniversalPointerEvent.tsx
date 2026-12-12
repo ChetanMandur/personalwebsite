@@ -24,10 +24,10 @@ type PointerPropPropagationOptionsType = {
 }
 
 export type useUniversalPointerEventPropsType = {
-    /** User defined callback function for the `onPointerDown` action*/
-    onDown?: React.PointerEventHandler<HTMLElement>,
-    /** User defined callback function for the `onPointerUp` action*/
-    onUp?: React.PointerEventHandler<HTMLElement>,
+    /** Data for the user defined `onPointerDown` event*/
+    onDown?: PointerPropType,
+    /** Data for the user defined `onPointerUp` event*/
+    onUp?: PointerPropType,
     /** Data for the user defined `hold` action*/
     onHold?:{
         /** User defined callback function for the `onPointerHold` action */
@@ -39,11 +39,11 @@ export type useUniversalPointerEventPropsType = {
         action: React.PointerEventHandler<HTMLElement>,
         timeout?:number
     },
-    /** Data for the user defined `onClick` action */
+    /** Data for the user defined `onClick` event */
     onClick?: PointerPropType & PointerPropPropagationOptionsType
-    /** Data for the `onDoubleClick` action */
+    /** Data for the `onDoubleClick` event */
     onDoubleClick?:PointerPropType & PointerPropPropagationOptionsType
-    /** Data for the `onMultiClick` action*/
+    /** Data for the `onMultiClick` event*/
     onMultiClick?:{
         /** List of actions ran at specific `click` counts */
         actions:{
@@ -317,7 +317,7 @@ export default function useUniversalPointerEvent(
             }
             // If a `downAction` is defined, call the action
             if (onDown){
-                onDown(event)
+                onDown.action(event)
             }
 
             // Store the target element data and attach the `onPointerClick` action
@@ -400,7 +400,7 @@ export default function useUniversalPointerEvent(
 
             // If a `upAction` is defined, call the action
             if (onUp){
-                onUp(event)
+                onUp.action(event)
             }
         }
     },[onUp])

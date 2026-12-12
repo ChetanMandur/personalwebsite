@@ -138,13 +138,17 @@ export default function HelloWorld ({ohmylord, name, app_running_id}:HelloWorldP
     <div className="image"   style={{backgroundImage:imageURL}}
       {...useUniversalPointerEvent(
         {
-          // onDown:(event)=>{
-          //   console.log("down", event)
-          //   contextMenuDispatch({type:"HIDE"})
-          // },
-          // onUp:(event)=>{
-          //   console.log("up",event)
-          // },
+          onDown:{
+            action(event){
+              console.log("down", event)
+              contextMenuDispatch({type:"HIDE"})
+            }
+          },
+          onUp:{
+            action(event){
+              console.log("up",event)
+            }
+          },
           clickOptions:{
             actionHandling:"standard",
             cumulativeCount: true,

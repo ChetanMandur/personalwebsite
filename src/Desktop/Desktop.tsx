@@ -18,10 +18,13 @@ export default function Desktop() {
       <div className="desktop"
         id="desktop" 
         {...useUniversalPointerEvent({
-          onDown(){
-            console.log("desktop (down)")
-            if(contextMenuData.visible){
-              contextMenuDispatch({type:"HIDE"})
+          onDown:{
+            action()
+            {
+              console.log("desktop (down)")
+              if(contextMenuData.visible){
+                contextMenuDispatch({type:"HIDE"})
+              }
             }
           },
           onContext:{

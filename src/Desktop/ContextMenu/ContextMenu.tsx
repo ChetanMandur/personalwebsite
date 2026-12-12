@@ -42,8 +42,10 @@ function ContextMenuOption({option,index}:{option:[string, ContextMenuContextTyp
     return(
         <div key={index+"contextMenuOption"} className="context-menu-option"
             {...useUniversalPointerEvent({
-                onDown(event){
-                    contextMenuPropagation(event)
+                onDown:{
+                    action(event){
+                        contextMenuPropagation(event)
+                    }
                 },
                 onClick:{
                     action(){
