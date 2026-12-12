@@ -287,6 +287,19 @@ export default function useUniversalPointerEvent(
         element.current = null
     },[clickOptions, onPointerClickHelper, onClick, onDoubleClick, onMultiClick])
 
+    const pointerValidityCheck = useCallback(<T extends PointerPropPropagationOptionsType>(
+        handler: T|undefined,
+        handlerLock: boolean
+    ):boolean=>{
+        return (
+            handler != undefined && 
+            (
+                (handlerLock && handler.ignorePropagation != undefined && handler.ignorePropagation == true) ||
+                (!handlerLock)
+            )
+        )
+    },[])
+
     /**
      * The returned `onPointerDown` handler
      * Used to define a `onPointerDown` event that still calls the provided action,
@@ -325,24 +338,9 @@ export default function useUniversalPointerEvent(
 
             // Checks if any of the attatched click events can run
             CLICK_VALID.current = {
-                SINGLE: (
-                    onClick != undefined && (
-                        (CLICK_LOCK.SINGLE && onClick.ignorePropagation != undefined && onClick.ignorePropagation == true) ||
-                        (!CLICK_LOCK.SINGLE)
-                    )
-                ),
-                DOUBLE: (
-                    onDoubleClick != undefined && (
-                        (CLICK_LOCK.DOUBLE && onDoubleClick.ignorePropagation != undefined && onDoubleClick.ignorePropagation == true) ||
-                        (!CLICK_LOCK.DOUBLE)
-                    )
-                ),
-                MULTI:  (
-                    onMultiClick != undefined && (
-                        (CLICK_LOCK.MULTI && onMultiClick.ignorePropagation != undefined && onMultiClick.ignorePropagation == true) ||
-                        (!CLICK_LOCK.MULTI)
-                    )
-                )
+                SINGLE: pointerValidityCheck(onClick, CLICK_LOCK.SINGLE),
+                DOUBLE: pointerValidityCheck(onDoubleClick, CLICK_LOCK.DOUBLE),
+                MULTI:  pointerValidityCheck(onMultiClick, CLICK_LOCK.MULTI)
             }
             
             // If any of the attatched click events are valid to run
