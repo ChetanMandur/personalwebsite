@@ -17,6 +17,10 @@ type PointerPropType = {
 type PointerPropPropagationOptionsType = {
     /** Stops any ancestors from running their event */
     stopPropagation?: boolean
+    /** Forces event to run, even if a descendent has stopped the propagation of the event
+     * / took lock of the event
+    */
+   ignorePropagation?: boolean
 }
 
 export type useUniversalPointerEventPropsType = {
@@ -321,9 +325,24 @@ export default function useUniversalPointerEvent(
 
             // Checks if any of the attatched click events can run
             CLICK_VALID.current = {
-                SINGLE: (!CLICK_LOCK.SINGLE && onClick != undefined),
-                DOUBLE: (!CLICK_LOCK.DOUBLE && onDoubleClick != undefined),
-                MULTI: (!CLICK_LOCK.MULTI && onMultiClick != undefined)
+                SINGLE: (
+                    onClick != undefined && (
+                        (CLICK_LOCK.SINGLE && onClick.ignorePropagation != undefined && onClick.ignorePropagation == true) ||
+                        (!CLICK_LOCK.SINGLE)
+                    )
+                ),
+                DOUBLE: (
+                    onDoubleClick != undefined && (
+                        (CLICK_LOCK.DOUBLE && onDoubleClick.ignorePropagation != undefined && onDoubleClick.ignorePropagation == true) ||
+                        (!CLICK_LOCK.DOUBLE)
+                    )
+                ),
+                MULTI:  (
+                    onMultiClick != undefined && (
+                        (CLICK_LOCK.MULTI && onMultiClick.ignorePropagation != undefined && onMultiClick.ignorePropagation == true) ||
+                        (!CLICK_LOCK.MULTI)
+                    )
+                )
             }
             
             // If any of the attatched click events are valid to run
