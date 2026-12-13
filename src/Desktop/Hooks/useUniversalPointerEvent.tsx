@@ -287,17 +287,49 @@ export default function useUniversalPointerEvent(
         element.current = null
     },[clickOptions, onPointerClickHelper, onClick, onDoubleClick, onMultiClick])
 
+    /**
+     * Helper function used to determine if a handler is valid to run / be executed
+     */
     const pointerValidityCheck = useCallback(<T extends PointerPropPropagationOptionsType>(
         handler: T|undefined,
         handlerLock: boolean
     ):boolean=>{
         return (
-            handler != undefined && 
-            (
+            handler != undefined && (
                 (handlerLock && handler.ignorePropagation != undefined && handler.ignorePropagation == true) ||
                 (!handlerLock)
             )
         )
+    },[])
+
+    /**
+     * Helper function used to determine if a handler should be locked
+     */
+    const pointerLockCheck = useCallback(<T extends PointerPropPropagationOptionsType>(
+        handler: T|undefined,
+        handlerLock: boolean,
+        handlerValid: boolean
+    ):boolean=>{
+        return (
+            handlerLock || (
+                handlerValid && (
+                    handler != undefined && (
+                        handler.stopPropagation == undefined ||
+                        handler.stopPropagation == true
+                    )
+                )
+            )
+        )
+    },[])
+
+    /**
+     * Helper function used to release locks on handlers
+     */
+    const pointerLockRelease = useCallback((
+        handlerLock: boolean,
+        handlerValid: boolean
+    ):boolean=>{
+        return handlerValid ? false : handlerLock
     },[])
 
     /**
@@ -351,18 +383,9 @@ export default function useUniversalPointerEvent(
             ){
                 // Update the current locks to match current valid clicks
                 CLICK_LOCK = {
-                    SINGLE: CLICK_LOCK.SINGLE || (
-                        CLICK_VALID.current.SINGLE && 
-                        (onClick!.stopPropagation == undefined || onClick!.stopPropagation == true)
-                    ),
-                    DOUBLE: CLICK_LOCK.DOUBLE || (
-                        CLICK_VALID.current.DOUBLE && 
-                        (onDoubleClick!.stopPropagation == undefined || onDoubleClick!.stopPropagation == true)
-                    ),
-                    MULTI: CLICK_LOCK.MULTI || (
-                        CLICK_VALID.current.MULTI && 
-                        (onMultiClick?.stopPropagation == undefined || onMultiClick?.stopPropagation == true)
-                    )
+                    SINGLE: pointerLockCheck(onClick, CLICK_LOCK.SINGLE, CLICK_VALID.current.SINGLE),
+                    DOUBLE: pointerLockCheck(onDoubleClick, CLICK_LOCK.DOUBLE, CLICK_VALID.current.DOUBLE),
+                    MULTI: pointerLockCheck(onMultiClick, CLICK_LOCK.MULTI, CLICK_VALID.current.MULTI)
                 }
                 
                 // Ready the `click` event on the incoming `pointerup` event
@@ -371,9 +394,9 @@ export default function useUniversalPointerEvent(
 
                     // Reset the locks to the state from before the current click
                     CLICK_LOCK = {
-                        SINGLE: CLICK_VALID.current.SINGLE ? false : CLICK_LOCK.SINGLE,
-                        DOUBLE: CLICK_VALID.current.DOUBLE ? false : CLICK_LOCK.DOUBLE,
-                        MULTI: CLICK_VALID.current.MULTI ? false : CLICK_LOCK.MULTI
+                        SINGLE: pointerLockRelease(CLICK_LOCK.SINGLE, CLICK_VALID.current.SINGLE),
+                        DOUBLE: pointerLockRelease(CLICK_LOCK.DOUBLE, CLICK_VALID.current.DOUBLE),
+                        MULTI: pointerLockRelease(CLICK_LOCK.MULTI, CLICK_VALID.current.MULTI)
                     }
 
                 }, {once:true,signal: abortController.signal})
@@ -381,7 +404,7 @@ export default function useUniversalPointerEvent(
 
         }
         
-    }, [onClick, onContext, onDoubleClick, onDown, onHold, onMultiClick, onPointerClick])
+    }, [onClick, onContext, onDoubleClick, onDown, onHold, onMultiClick, onPointerClick, pointerLockCheck, pointerLockRelease, pointerValidityCheck])
 
     /**
      * The returned `onPointerUp` handler  
