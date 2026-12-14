@@ -25,8 +25,9 @@ export type ContextMenuReducerAction =
   }
 
 export function contextMenuPropagation(event: React.PointerEvent){
-  event.stopPropagation();
-  event.preventDefault()
+  // event.stopPropagation();
+  // event.preventDefault()
+  console.warn("`contextMenuPropagation()` IS DEPRECATED! THIS NO LONGER WORKS!", event)
 }
 
 export function contextMenuReducer(contextMenuData:ContextMenuProperties, action:ContextMenuReducerAction):ContextMenuProperties {

@@ -38,7 +38,7 @@ export type useUniversalPointerEventPropsType = {
     onContext?:{
         action: React.PointerEventHandler<HTMLElement>,
         timeout?:number
-    },
+    } & PointerPropPropagationOptionsType,
     /** Data for the user defined `onClick` event */
     onClick?: PointerPropType & PointerPropPropagationOptionsType
     /** Data for the `onDoubleClick` event */
@@ -89,6 +89,7 @@ type LockType = {
     DOWN: boolean,
     UP:boolean,
     HOLD: boolean,
+    CONTEXT: boolean,
     CLICK:{
         SINGLE: boolean,
         DOUBLE: boolean,
@@ -107,6 +108,7 @@ let POINTER_LOCK:LockType = {
     DOWN: false,
     UP: false,
     HOLD: false,
+    CONTEXT: false,
     CLICK:{
         SINGLE: false,
         DOUBLE: false,
@@ -152,8 +154,9 @@ export default function useUniversalPointerEvent(
     */
     const POINTER_VALID = useRef<LockType>({
         DOWN: false,
-        UP:false,
-        HOLD:false,
+        UP: false,
+        HOLD: false,
+        CONTEXT: false,
         CLICK:{
             SINGLE: false,
             DOUBLE: false,
@@ -357,6 +360,9 @@ export default function useUniversalPointerEvent(
         } else{
             clearTimeout(holdTimeoutID.current!)
             pointerLockUpdate("HOLD", pointerLockRelease(POINTER_LOCK.HOLD, POINTER_VALID.current.HOLD))
+
+            clearTimeout(contextHoldTimeoutID.current!)
+            pointerLockUpdate("CONTEXT", pointerLockRelease(POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
         }
         
         // Clear whatever current element reference is
@@ -378,6 +384,7 @@ export default function useUniversalPointerEvent(
             ...POINTER_VALID.current,
             DOWN: pointerValidityCheck(onDown, POINTER_LOCK.DOWN),
             HOLD: pointerValidityCheck(onHold, POINTER_LOCK.HOLD),
+            CONTEXT: pointerValidityCheck(onContext, POINTER_LOCK.CONTEXT),
             CLICK:{
                 SINGLE: pointerValidityCheck(onClick, POINTER_LOCK.CLICK.SINGLE),
                 DOUBLE: pointerValidityCheck(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE),
@@ -391,19 +398,40 @@ export default function useUniversalPointerEvent(
             if (POINTER_VALID.current.HOLD){
                 pointerLockUpdate("HOLD", pointerLockCheck(onHold, POINTER_LOCK.HOLD, POINTER_VALID.current.HOLD))
                 holdTimeoutID.current = setTimeout(()=>{
-                    onHold!.action(event)
                     abortController.abort()
+                    pointerLockUpdate("CLICK",
+                        {
+                            SINGLE: pointerLockRelease(POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
+                            DOUBLE: pointerLockRelease(POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
+                            MULTI: pointerLockRelease(POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI)
+                        }
+                    )
+
+                    onHold!.action(event)
                     pointerLockUpdate("HOLD", pointerLockRelease(POINTER_LOCK.HOLD, POINTER_VALID.current.HOLD))
                 },onHold!.timeout ?? 1000)
             }
             // CONTEXT HOLD ACTION HANDLING -------------------------------------------
             // If a `onContext` action is defined, and the pointer is tocuh, start the timeout 
-            if (event.pointerType == "touch" && onContext){
-                contextHoldTimeoutID.current = setTimeout(()=>{
-                    contextMenuPropagation(event)
-                    onContext.action(event)
-                    abortController.abort()
-                }, onContext.timeout ?? 500)
+            if (event.pointerType == "touch"){
+                if (POINTER_VALID.current.CONTEXT){
+                    pointerLockUpdate("CONTEXT", pointerLockCheck(onContext, POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+                    contextHoldTimeoutID.current = setTimeout(()=>{
+                        event.preventDefault()
+                        
+                        abortController.abort()
+                        pointerLockUpdate("CLICK",
+                            {
+                                SINGLE: pointerLockRelease(POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
+                                DOUBLE: pointerLockRelease(POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
+                                MULTI: pointerLockRelease(POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI)
+                            }
+                        )
+
+                        onContext!.action(event)
+                        pointerLockUpdate("CONTEXT", pointerLockRelease(POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+                    }, onContext!.timeout ?? 500)
+                }
             }
             // DOWN ACTION HANDLING ---------------------------------------------------
             if (POINTER_VALID.current.DOWN){
@@ -467,6 +495,7 @@ export default function useUniversalPointerEvent(
             pointerLockUpdate("HOLD", pointerLockRelease(POINTER_LOCK.HOLD, POINTER_VALID.current.HOLD))
 
             clearTimeout(contextHoldTimeoutID.current!)
+            pointerLockUpdate("CONTEXT", pointerLockRelease(POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
 
             // If a `upAction` is defined, call the action
             POINTER_VALID.current = {
@@ -484,11 +513,20 @@ export default function useUniversalPointerEvent(
     },[onUp, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck])
 
     const onContextMenu = useCallback((event:React.MouseEvent<HTMLElement>)=>{
-        if (onContext){
-            contextMenuPropagation(event as React.PointerEvent<HTMLElement>)
-            onContext.action(event as React.PointerEvent<HTMLElement>)
+        POINTER_VALID.current = {
+            ...POINTER_VALID.current,
+            CONTEXT: pointerValidityCheck(onContext, POINTER_LOCK.CONTEXT)
         }
-    },[onContext])
+
+        if (POINTER_VALID.current.CONTEXT){
+            pointerLockUpdate("CONTEXT", pointerLockCheck(onContext, POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+            event.preventDefault()
+            onContext!.action(event as React.PointerEvent<HTMLElement>)
+            queueMicrotask(()=>{
+                pointerLockUpdate("CONTEXT", pointerLockRelease(POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+            })
+        }
+    },[onContext, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck])
 
 
     return {onPointerDown, onPointerUp, onContextMenu} 
