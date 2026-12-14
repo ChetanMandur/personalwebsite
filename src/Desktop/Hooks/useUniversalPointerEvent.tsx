@@ -377,6 +377,7 @@ export default function useUniversalPointerEvent(
 
         // Only valid if it's the left mouse button / primary pointer button
         if (event.button === 0){
+            // HOLD ACTION HANDLING ---------------------------------------------------
             // If a `holdAction` is defined, start the timeout for it
             if (onHold){
                 holdTimeoutID.current = setTimeout(()=>{
@@ -384,6 +385,7 @@ export default function useUniversalPointerEvent(
                     abortController.abort()
                 },onHold.timeout ?? 1000)
             }
+            // CONTEXT HOLD ACTION HANDLING -------------------------------------------
             // If a `onContext` action is defined, and the pointer is tocuh, start the timeout 
             if (event.pointerType == "touch" && onContext){
                 contextHoldTimeoutID.current = setTimeout(()=>{
@@ -401,6 +403,7 @@ export default function useUniversalPointerEvent(
                 })
             }
 
+            // CLICK ACTION HANDLING ---------------------------------------------------
             // Store the target element data and attach the `onPointerClick` action
             element.current = event.target
             
