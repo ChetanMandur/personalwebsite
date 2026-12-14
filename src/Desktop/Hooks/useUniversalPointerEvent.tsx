@@ -25,7 +25,7 @@ type PointerPropPropagationOptionsType = {
 
 export type useUniversalPointerEventPropsType = {
     /** Data for the user defined `onPointerDown` event*/
-    onDown?: PointerPropType,
+    onDown?: PointerPropType & PointerPropPropagationOptionsType,
     /** Data for the user defined `onPointerUp` event*/
     onUp?: PointerPropType,
     /** Data for the user defined `hold` action*/
@@ -86,7 +86,7 @@ export type useUniversalPointerEventPropsType = {
 }
 
 type LockType = {
-
+    DOWN: boolean,
     CLICK:{
         SINGLE: boolean,
         DOUBLE: boolean,
@@ -102,6 +102,7 @@ const MULTI_CLICK_SPEED = 230
  * This logic is used as native `.stopPropagation()` can't be used within `click` actions  
 */
 let POINTER_LOCK:LockType = {
+    DOWN: false,
     CLICK:{
         SINGLE: false,
         DOUBLE: false,
@@ -146,6 +147,7 @@ export default function useUniversalPointerEvent(
      *  and if an action even exists
     */
     const POINTER_VALID = useRef<LockType>({
+        DOWN: false,
         CLICK:{
             SINGLE: false,
             DOUBLE: false,
@@ -367,9 +369,23 @@ export default function useUniversalPointerEvent(
                     abortController.abort()
                 }, onContext.timeout ?? 500)
             }
-            // If a `downAction` is defined, call the action
-            if (onDown){
-                onDown.action(event)
+            // DOWN ACTION HANDLING ---------------------------------------------------
+            POINTER_VALID.current = {
+                ...POINTER_VALID.current,
+                DOWN: pointerValidityCheck(onDown, POINTER_LOCK.DOWN)
+            }
+            if (POINTER_VALID.current.DOWN){
+                POINTER_LOCK = {
+                    ...POINTER_LOCK,
+                    DOWN: pointerLockCheck(onDown, POINTER_LOCK.DOWN, POINTER_VALID.current.DOWN)
+                }
+                onDown?.action(event)
+                queueMicrotask(()=>{
+                    POINTER_LOCK = {
+                        ...POINTER_LOCK,
+                        DOWN: pointerLockRelease(POINTER_LOCK.DOWN, POINTER_VALID.current.DOWN)
+                    }
+                })
             }
 
             // Store the target element data and attach the `onPointerClick` action

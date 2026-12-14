@@ -653,6 +653,11 @@ function FileExplorerContentItem(
                             itemDoubleClickedHandler(item, event)
 
                         }
+                    },
+                    onDown:{
+                        action(){
+                            console.log("content item (down)")
+                        },
                     }
                 })
             }
