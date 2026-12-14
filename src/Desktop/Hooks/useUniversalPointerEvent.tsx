@@ -344,17 +344,6 @@ export default function useUniversalPointerEvent(
         return handlerValid ? false : handlerLock
     },[])
 
-    const pointerValidityUpdate = useCallback(<K extends keyof LockType, V extends LockType[K] >(
-        key:K,
-        value: V
-    )=>{
-        POINTER_VALID.current = {
-            ...POINTER_VALID.current,
-            [key]:value
-        }
-    },[])
-
-
     const pointerLockUpdate = useCallback(<K extends keyof LockType, V extends LockType[K] >(
         key:K,
         value: V
@@ -376,6 +365,16 @@ export default function useUniversalPointerEvent(
         */
         const abortController:AbortController = new AbortController()
 
+        POINTER_VALID.current = {
+            ...POINTER_VALID.current,
+            DOWN: pointerValidityCheck(onDown, POINTER_LOCK.DOWN),
+            CLICK:{
+                SINGLE: pointerValidityCheck(onClick, POINTER_LOCK.CLICK.SINGLE),
+                DOUBLE: pointerValidityCheck(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE),
+                MULTI:  pointerValidityCheck(onMultiClick, POINTER_LOCK.CLICK.MULTI)
+            }
+        }
+
         // Only valid if it's the left mouse button / primary pointer button
         if (event.button === 0){
             // If a `holdAction` is defined, start the timeout for it
@@ -394,7 +393,6 @@ export default function useUniversalPointerEvent(
                 }, onContext.timeout ?? 500)
             }
             // DOWN ACTION HANDLING ---------------------------------------------------
-            pointerValidityUpdate("DOWN", pointerValidityCheck(onDown, POINTER_LOCK.DOWN))
             if (POINTER_VALID.current.DOWN){
                 pointerLockUpdate("DOWN", pointerLockCheck(onDown, POINTER_LOCK.DOWN, POINTER_VALID.current.DOWN))
                 onDown!.action(event)
@@ -405,15 +403,6 @@ export default function useUniversalPointerEvent(
 
             // Store the target element data and attach the `onPointerClick` action
             element.current = event.target
-
-            // Checks if any of the attatched click events can run
-            pointerValidityUpdate("CLICK",
-                {
-                    SINGLE: pointerValidityCheck(onClick, POINTER_LOCK.CLICK.SINGLE),
-                    DOUBLE: pointerValidityCheck(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE),
-                    MULTI:  pointerValidityCheck(onMultiClick, POINTER_LOCK.CLICK.MULTI)
-                }
-            )
             
             // If any of the attatched click events are valid to run
             if (
@@ -448,7 +437,7 @@ export default function useUniversalPointerEvent(
 
         }
         
-    }, [onClick, onContext, onDoubleClick, onDown, onHold, onMultiClick, onPointerClick, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck, pointerValidityUpdate])
+    }, [onClick, onContext, onDoubleClick, onDown, onHold, onMultiClick, onPointerClick, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck])
 
     /**
      * The returned `onPointerUp` handler  
@@ -464,7 +453,10 @@ export default function useUniversalPointerEvent(
             clearTimeout(contextHoldTimeoutID.current!)
 
             // If a `upAction` is defined, call the action
-            pointerValidityUpdate("UP", pointerValidityCheck(onUp, POINTER_LOCK.UP))
+            POINTER_VALID.current = {
+                ...POINTER_VALID.current,
+                UP: pointerValidityCheck(onUp, POINTER_LOCK.UP)
+            }
             if (POINTER_VALID.current.UP){
                 pointerLockUpdate("UP", pointerLockCheck(onUp, POINTER_LOCK.UP, POINTER_VALID.current.UP))
                 onUp!.action(event)
@@ -473,7 +465,7 @@ export default function useUniversalPointerEvent(
                 })
             }
         }
-    },[onUp, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck, pointerValidityUpdate])
+    },[onUp, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck])
 
     const onContextMenu = useCallback((event:React.MouseEvent<HTMLElement>)=>{
         if (onContext){
