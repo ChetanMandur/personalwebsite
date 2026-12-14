@@ -27,7 +27,7 @@ export type useUniversalPointerEventPropsType = {
     /** Data for the user defined `onPointerDown` event*/
     onDown?: PointerPropType & PointerPropPropagationOptionsType,
     /** Data for the user defined `onPointerUp` event*/
-    onUp?: PointerPropType,
+    onUp?: PointerPropType & PointerPropPropagationOptionsType,
     /** Data for the user defined `hold` action*/
     onHold?:{
         /** User defined callback function for the `onPointerHold` action */
@@ -87,6 +87,7 @@ export type useUniversalPointerEventPropsType = {
 
 type LockType = {
     DOWN: boolean,
+    UP:boolean,
     CLICK:{
         SINGLE: boolean,
         DOUBLE: boolean,
@@ -103,6 +104,7 @@ const MULTI_CLICK_SPEED = 230
 */
 let POINTER_LOCK:LockType = {
     DOWN: false,
+    UP: false,
     CLICK:{
         SINGLE: false,
         DOUBLE: false,
@@ -148,6 +150,7 @@ export default function useUniversalPointerEvent(
     */
     const POINTER_VALID = useRef<LockType>({
         DOWN: false,
+        UP:false,
         CLICK:{
             SINGLE: false,
             DOUBLE: false,
@@ -461,11 +464,16 @@ export default function useUniversalPointerEvent(
             clearTimeout(contextHoldTimeoutID.current!)
 
             // If a `upAction` is defined, call the action
-            if (onUp){
-                onUp.action(event)
+            pointerValidityUpdate("UP", pointerValidityCheck(onUp, POINTER_LOCK.UP))
+            if (POINTER_VALID.current.UP){
+                pointerLockUpdate("UP", pointerLockCheck(onUp, POINTER_LOCK.UP, POINTER_VALID.current.UP))
+                onUp!.action(event)
+                queueMicrotask(()=>{
+                    pointerLockUpdate("UP", pointerLockRelease(POINTER_LOCK.UP, POINTER_VALID.current.UP))
+                })
             }
         }
-    },[onUp])
+    },[onUp, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck, pointerValidityUpdate])
 
     const onContextMenu = useCallback((event:React.MouseEvent<HTMLElement>)=>{
         if (onContext){
