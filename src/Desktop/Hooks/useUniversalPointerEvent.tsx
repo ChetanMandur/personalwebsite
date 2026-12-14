@@ -1,5 +1,4 @@
 import { useCallback, useRef} from "react"
-import { contextMenuPropagation } from "../Contexts/ContextMenuContext"
 
 type UniversalPointerEventType = {
     /** Final `onPointerDown` callback function */
