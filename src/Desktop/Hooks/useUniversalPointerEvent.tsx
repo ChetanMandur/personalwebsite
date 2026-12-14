@@ -86,9 +86,12 @@ export type useUniversalPointerEventPropsType = {
 }
 
 type LockType = {
-    SINGLE: boolean,
-    DOUBLE: boolean,
-    MULTI: boolean
+
+    CLICK:{
+        SINGLE: boolean,
+        DOUBLE: boolean,
+        MULTI: boolean
+    }
 }
 
 /** The amount of time waited for a successive click */
@@ -98,10 +101,12 @@ const MULTI_CLICK_SPEED = 230
  * Locks on `click` actions that are used to ensure only one component can use a `click` action at a time  
  * This logic is used as native `.stopPropagation()` can't be used within `click` actions  
 */
-let CLICK_LOCK:LockType = {
-    SINGLE: false,
-    DOUBLE: false,
-    MULTI: false
+let POINTER_LOCK:LockType = {
+    CLICK:{
+        SINGLE: false,
+        DOUBLE: false,
+        MULTI: false
+    }
 }
 
 export default function useUniversalPointerEvent(
@@ -136,14 +141,16 @@ export default function useUniversalPointerEvent(
     // Variables used for managing the `click` events
 
     /**
-     * The `click` actions that are considered `valid` to be executed  
+     * The pointer actions that are considered `valid` to be executed  
      * The validity depends on whether or not the action is locked by another component
      *  and if an action even exists
     */
-    const CLICK_VALID = useRef<LockType>({
-        SINGLE: (!CLICK_LOCK.SINGLE && onClick != undefined),
-        DOUBLE: (!CLICK_LOCK.DOUBLE && onDoubleClick != undefined),
-        MULTI: (!CLICK_LOCK.MULTI && onMultiClick != undefined)
+    const POINTER_VALID = useRef<LockType>({
+        CLICK:{
+            SINGLE: false,
+            DOUBLE: false,
+            MULTI: false
+        }
     })
 
     /**
@@ -176,15 +183,15 @@ export default function useUniversalPointerEvent(
      * @param {number} clickUsedValue - The value of number of clicks used by the handler 
      */
     const pointerStandardClick = useCallback((event:React.PointerEvent<HTMLElement>, clickUsedValue:number)=>{
-        if (clickUsedValue >= 1 && clickUsedValue % 1 == 0 && onClick && CLICK_VALID.current.SINGLE){
+        if (clickUsedValue >= 1 && clickUsedValue % 1 == 0 && onClick && POINTER_VALID.current.CLICK.SINGLE){
             onClick.action(event)
         }
 
-        if (clickUsedValue >= 2 && clickUsedValue % 2 == 0 && onDoubleClick && CLICK_VALID.current.DOUBLE){
+        if (clickUsedValue >= 2 && clickUsedValue % 2 == 0 && onDoubleClick && POINTER_VALID.current.CLICK.DOUBLE){
             onDoubleClick.action(event)
         }
 
-        if (onMultiClick && CLICK_VALID.current.MULTI){
+        if (onMultiClick && POINTER_VALID.current.CLICK.MULTI){
             Object.entries(onMultiClick.actions).forEach(([amount, action])=>{
                 const amountNumber = Number(amount)
                 if (clickUsedValue >= amountNumber && clickUsedValue % amountNumber == 0){
@@ -205,12 +212,12 @@ export default function useUniversalPointerEvent(
     const pointerExactClick = useCallback((event:React.PointerEvent<HTMLElement>, clickUsedValue:number)=>{
         switch (clickUsedValue) {
             case 1:
-                if (onClick && CLICK_VALID.current.SINGLE){
+                if (onClick && POINTER_VALID.current.CLICK.SINGLE){
                     onClick.action(event)
                 }
                 break;
             case 2:
-                if (onDoubleClick && CLICK_VALID.current.DOUBLE){
+                if (onDoubleClick && POINTER_VALID.current.CLICK.DOUBLE){
                     onDoubleClick.action(event)
                 }
                 break;
@@ -218,7 +225,7 @@ export default function useUniversalPointerEvent(
                 break;
         }
 
-        if (onMultiClick && onMultiClick.actions[clickUsedValue] && CLICK_VALID.current.MULTI){
+        if (onMultiClick && onMultiClick.actions[clickUsedValue] && POINTER_VALID.current.CLICK.MULTI){
             onMultiClick.actions[clickUsedValue](event)
         }
     },[onClick, onDoubleClick, onMultiClick])
@@ -369,23 +376,30 @@ export default function useUniversalPointerEvent(
             element.current = event.target
 
             // Checks if any of the attatched click events can run
-            CLICK_VALID.current = {
-                SINGLE: pointerValidityCheck(onClick, CLICK_LOCK.SINGLE),
-                DOUBLE: pointerValidityCheck(onDoubleClick, CLICK_LOCK.DOUBLE),
-                MULTI:  pointerValidityCheck(onMultiClick, CLICK_LOCK.MULTI)
+            POINTER_VALID.current = {
+                ...POINTER_VALID.current,
+                CLICK:{
+                    SINGLE: pointerValidityCheck(onClick, POINTER_LOCK.CLICK.SINGLE),
+                    DOUBLE: pointerValidityCheck(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE),
+                    MULTI:  pointerValidityCheck(onMultiClick, POINTER_LOCK.CLICK.MULTI)
+                }
+                
             }
             
             // If any of the attatched click events are valid to run
             if (
-                CLICK_VALID.current.SINGLE ||
-                CLICK_VALID.current.DOUBLE || 
-                CLICK_VALID.current.MULTI
+                POINTER_VALID.current.CLICK.SINGLE ||
+                POINTER_VALID.current.CLICK.DOUBLE || 
+                POINTER_VALID.current.CLICK.MULTI
             ){
                 // Update the current locks to match current valid clicks
-                CLICK_LOCK = {
-                    SINGLE: pointerLockCheck(onClick, CLICK_LOCK.SINGLE, CLICK_VALID.current.SINGLE),
-                    DOUBLE: pointerLockCheck(onDoubleClick, CLICK_LOCK.DOUBLE, CLICK_VALID.current.DOUBLE),
-                    MULTI: pointerLockCheck(onMultiClick, CLICK_LOCK.MULTI, CLICK_VALID.current.MULTI)
+                POINTER_LOCK = {
+                    ...POINTER_LOCK,
+                    CLICK:{
+                        SINGLE: pointerLockCheck(onClick, POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
+                        DOUBLE: pointerLockCheck(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
+                        MULTI: pointerLockCheck(onMultiClick, POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI)
+                    }
                 }
                 
                 // Ready the `click` event on the incoming `pointerup` event
@@ -393,10 +407,13 @@ export default function useUniversalPointerEvent(
                     onPointerClick(event)
 
                     // Reset the locks to the state from before the current click
-                    CLICK_LOCK = {
-                        SINGLE: pointerLockRelease(CLICK_LOCK.SINGLE, CLICK_VALID.current.SINGLE),
-                        DOUBLE: pointerLockRelease(CLICK_LOCK.DOUBLE, CLICK_VALID.current.DOUBLE),
-                        MULTI: pointerLockRelease(CLICK_LOCK.MULTI, CLICK_VALID.current.MULTI)
+                    POINTER_LOCK = {
+                        ...POINTER_LOCK,
+                        CLICK:{
+                            SINGLE: pointerLockRelease(POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
+                            DOUBLE: pointerLockRelease(POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
+                            MULTI: pointerLockRelease(POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI)
+                        }
                     }
 
                 }, {once:true,signal: abortController.signal})
