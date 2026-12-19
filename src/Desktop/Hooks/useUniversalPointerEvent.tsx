@@ -186,53 +186,6 @@ export default function useUniversalPointerEvent(
 
 
     /**
-     * Helper function used to determine if a handler is valid to run / be executed
-     */
-    const pointerValidityCheck = useCallback(<T extends PointerPropPropagationOptionsType>(
-        handler: T|undefined,
-        handlerLock: boolean
-    ):boolean=>{
-        return (
-            handler != undefined && (
-                (handlerLock && handler.ignorePropagation != undefined && handler.ignorePropagation == true) ||
-                (!handlerLock)
-            )
-        )
-    },[])
-
-    /**
-     * Helper function used to determine if a handler should be locked  
-     * Used within `pointerLockAcquire`
-     */
-    const pointerLockAcquireHelper = useCallback(<T extends PointerPropPropagationOptionsType>(
-        handler: T|undefined,
-        handlerLock: boolean,
-        handlerValid: boolean
-    ):boolean=>{
-        return (
-            handlerLock || (
-                handlerValid && (
-                    handler != undefined && (
-                        handler.stopPropagation == undefined ||
-                        handler.stopPropagation == true
-                    )
-                )
-            )
-        )
-    },[])
-
-    /**
-     * Helper function used to determine if a handler lock should be released  
-     * Used within `pointerLockRelease`
-     */
-    const pointerLockReleaseHelper = useCallback((
-        handlerLock: boolean,
-        handlerValid: boolean
-    ):boolean=>{
-        return handlerValid ? false : handlerLock
-    },[])
-
-    /**
      * Helper function used to obtain relevant data for locking/releasing a handler  
      * Used within `pointerLockAcquire` and `pointerLockRelease`  
      * (Due to how `CLICK` handlers are structure, if `CLICK` type is given, `undefined` variables are given) 
@@ -284,6 +237,64 @@ export default function useUniversalPointerEvent(
     },[onContext, onDown, onHold, onUp])
 
     /**
+     * Helper function used to determine if a handler is valid to run / be executed
+     */
+    const pointerValidityCheckHelper = useCallback(<T extends PointerPropPropagationOptionsType>(
+        handler: T|undefined,
+        handlerLock: boolean
+    ):boolean=>{
+        return (
+            handler != undefined && (
+                (handlerLock && handler.ignorePropagation != undefined && handler.ignorePropagation == true) ||
+                (!handlerLock)
+            )
+        )
+    },[])
+
+    const pointerValidityCheck = useCallback((type: keyof LockType)=>{
+        const {handler,lock} = getPointerLockData(type)
+        
+        if (type != "CLICK" && lock != undefined && handler != undefined){
+            POINTER_VALID.current = {
+                ...POINTER_VALID.current,
+                [type]: pointerValidityCheckHelper(handler,lock)
+            }
+        }
+        else if (type == "CLICK"){
+            POINTER_VALID.current = {
+                ...POINTER_VALID.current,
+                CLICK:{
+                    SINGLE: pointerValidityCheckHelper(onClick, POINTER_LOCK.CLICK.SINGLE),
+                    DOUBLE: pointerValidityCheckHelper(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE),
+                    MULTI: pointerValidityCheckHelper(onMultiClick, POINTER_LOCK.CLICK.MULTI)
+                }
+            }
+        }
+    },[getPointerLockData, onClick, onDoubleClick, onMultiClick, pointerValidityCheckHelper])
+
+
+    /**
+     * Helper function used to determine if a handler should be locked  
+     * Used within `pointerLockAcquire`
+     */
+    const pointerLockAcquireHelper = useCallback(<T extends PointerPropPropagationOptionsType>(
+        handler: T|undefined,
+        handlerLock: boolean,
+        handlerValid: boolean
+    ):boolean=>{
+        return (
+            handlerLock || (
+                handlerValid && (
+                    handler != undefined && (
+                        handler.stopPropagation == undefined ||
+                        handler.stopPropagation == true
+                    )
+                )
+            )
+        )
+    },[])
+
+    /**
      * Function used to aquire a lock on a given handler type  
      */
     const pointerLockAcquire = useCallback((
@@ -311,6 +322,16 @@ export default function useUniversalPointerEvent(
         }
     },[getPointerLockData, onClick, onDoubleClick, onMultiClick, pointerLockAcquireHelper])
 
+    /**
+     * Helper function used to determine if a handler lock should be released  
+     * Used within `pointerLockRelease`
+     */
+    const pointerLockReleaseHelper = useCallback((
+        handlerLock: boolean,
+        handlerValid: boolean
+    ):boolean=>{
+        return handlerValid ? false : handlerLock
+    },[])
 
     /**
      * Function used to release the lock on a given handler type
@@ -479,17 +500,10 @@ export default function useUniversalPointerEvent(
         */
         const abortController:AbortController = new AbortController()
 
-        POINTER_VALID.current = {
-            ...POINTER_VALID.current,
-            DOWN: pointerValidityCheck(onDown, POINTER_LOCK.DOWN),
-            HOLD: pointerValidityCheck(onHold, POINTER_LOCK.HOLD),
-            CONTEXT: pointerValidityCheck(onContext, POINTER_LOCK.CONTEXT),
-            CLICK:{
-                SINGLE: pointerValidityCheck(onClick, POINTER_LOCK.CLICK.SINGLE),
-                DOUBLE: pointerValidityCheck(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE),
-                MULTI:  pointerValidityCheck(onMultiClick, POINTER_LOCK.CLICK.MULTI)
-            }
-        }
+        pointerValidityCheck("DOWN")
+        pointerValidityCheck("HOLD")
+        pointerValidityCheck("CONTEXT")
+        pointerValidityCheck("CLICK")
 
         // Only valid if it's the left mouse button / primary pointer button
         if (event.button === 0){
@@ -549,7 +563,7 @@ export default function useUniversalPointerEvent(
 
         }
         
-    }, [onClick, onContext, onDoubleClick, onDown, onHold, onMultiClick, onPointerClick, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
+    }, [onContext, onDown, onHold, onPointerClick, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
 
     /**
      * The returned `onPointerUp` handler  
@@ -568,10 +582,7 @@ export default function useUniversalPointerEvent(
             pointerLockRelease("CONTEXT")
 
             // If a `upAction` is defined, call the action
-            POINTER_VALID.current = {
-                ...POINTER_VALID.current,
-                UP: pointerValidityCheck(onUp, POINTER_LOCK.UP)
-            }
+            pointerValidityCheck("UP")
             if (POINTER_VALID.current.UP){
                 pointerLockAcquire("UP")
                 onUp!.action(event)
@@ -583,10 +594,7 @@ export default function useUniversalPointerEvent(
     },[onUp, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
 
     const onContextMenu = useCallback((event:React.MouseEvent<HTMLElement>)=>{
-        POINTER_VALID.current = {
-            ...POINTER_VALID.current,
-            CONTEXT: pointerValidityCheck(onContext, POINTER_LOCK.CONTEXT)
-        }
+        pointerValidityCheck("CONTEXT")
 
         if (POINTER_VALID.current.CONTEXT){
             pointerLockAcquire("CONTEXT")
