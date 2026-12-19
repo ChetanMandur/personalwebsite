@@ -201,9 +201,10 @@ export default function useUniversalPointerEvent(
     },[])
 
     /**
-     * Helper function used to determine if a handler should be locked
+     * Helper function used to determine if a handler should be locked  
+     * Used within `pointerLockAcquire`
      */
-    const pointerLockCheck = useCallback(<T extends PointerPropPropagationOptionsType>(
+    const pointerLockAcquireHelper = useCallback(<T extends PointerPropPropagationOptionsType>(
         handler: T|undefined,
         handlerLock: boolean,
         handlerValid: boolean
@@ -221,24 +222,123 @@ export default function useUniversalPointerEvent(
     },[])
 
     /**
-     * Helper function used to release locks on handlers
+     * Helper function used to determine if a handler lock should be released  
+     * Used within `pointerLockRelease`
      */
-    const pointerLockRelease = useCallback((
+    const pointerLockReleaseHelper = useCallback((
         handlerLock: boolean,
         handlerValid: boolean
     ):boolean=>{
         return handlerValid ? false : handlerLock
     },[])
 
-    const pointerLockUpdate = useCallback(<K extends keyof LockType, V extends LockType[K] >(
-        key:K,
-        value: V
-    )=>{
-        POINTER_LOCK = {
-            ...POINTER_LOCK,
-            [key]:value
+    /**
+     * Helper function used to obtain relevant data for locking/releasing a handler  
+     * Used within `pointerLockAcquire` and `pointerLockRelease`  
+     * (Due to how `CLICK` handlers are structure, if `CLICK` type is given, `undefined` variables are given) 
+     */
+    const getPointerLockData = useCallback((
+        type: keyof LockType
+    ):{
+        handler: PointerPropPropagationOptionsType | undefined,
+        lock: boolean | undefined,
+        valid: boolean | undefined,
+    }=>{
+
+        let handler: PointerPropPropagationOptionsType | undefined = undefined
+        let lock: boolean | undefined = undefined
+        let valid: boolean | undefined = undefined
+
+
+        switch (type) {
+            case "UP":
+                handler = onUp
+                lock = POINTER_LOCK.UP
+                valid = POINTER_VALID.current.UP        
+                break;
+        
+            case "DOWN":
+                handler = onDown
+                lock = POINTER_LOCK.DOWN
+                valid = POINTER_VALID.current.DOWN        
+                break;
+            
+            case "HOLD":
+                handler = onHold
+                lock = POINTER_LOCK.HOLD
+                valid = POINTER_VALID.current.HOLD        
+                break;
+            
+            case "CONTEXT":
+                handler = onContext
+                lock = POINTER_LOCK.CONTEXT
+                valid = POINTER_VALID.current.CONTEXT        
+                break;
+
+            default:
+                break;
         }
-    },[])
+
+        return {handler, lock, valid}
+
+    },[onContext, onDown, onHold, onUp])
+
+    /**
+     * Function used to aquire a lock on a given handler type  
+     */
+    const pointerLockAcquire = useCallback((
+        type: keyof LockType
+    )=>{
+        
+        const {handler, lock, valid} = getPointerLockData(type)
+        
+
+        if (type != "CLICK" && lock != undefined && valid != undefined){
+            POINTER_LOCK = {
+                ...POINTER_LOCK,
+                [type]: pointerLockAcquireHelper(handler, lock, valid)
+            }
+        }
+        else if (type == "CLICK" && lock == undefined && valid == undefined){
+            POINTER_LOCK = {
+                ...POINTER_LOCK,
+                "CLICK": {
+                    "SINGLE": pointerLockAcquireHelper(onClick, POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
+                    "DOUBLE": pointerLockAcquireHelper(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
+                    "MULTI": pointerLockAcquireHelper(onMultiClick, POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI),
+                }
+            }
+        }
+    },[getPointerLockData, onClick, onDoubleClick, onMultiClick, pointerLockAcquireHelper])
+
+
+    /**
+     * Function used to release the lock on a given handler type
+     */
+    const pointerLockRelease = useCallback((
+        type: keyof LockType
+    )=>{
+        
+        const {lock, valid} = getPointerLockData(type)
+        
+
+        if (type != "CLICK" && lock != undefined && valid != undefined) {
+            POINTER_LOCK = {
+                ...POINTER_LOCK,
+                [type]: pointerLockReleaseHelper(lock, valid)
+            }
+        }
+        else if (type == "CLICK" && lock == undefined && valid == undefined) {
+            POINTER_LOCK = {
+                ...POINTER_LOCK,
+                "CLICK": {
+                    "SINGLE": pointerLockReleaseHelper(POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
+                    "DOUBLE": pointerLockReleaseHelper(POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
+                    "MULTI": pointerLockReleaseHelper(POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI),
+                }
+            }
+        }
+    },[getPointerLockData, pointerLockReleaseHelper])
 
     /**
      * Used to handle click events when using the `standard` handling implementation  
@@ -358,15 +458,15 @@ export default function useUniversalPointerEvent(
             }, MULTI_CLICK_SPEED)
         } else{
             clearTimeout(holdTimeoutID.current!)
-            pointerLockUpdate("HOLD", pointerLockRelease(POINTER_LOCK.HOLD, POINTER_VALID.current.HOLD))
+            pointerLockRelease("HOLD")
 
             clearTimeout(contextHoldTimeoutID.current!)
-            pointerLockUpdate("CONTEXT", pointerLockRelease(POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+            pointerLockRelease("CONTEXT")
         }
         
         // Clear whatever current element reference is
         element.current = null
-    },[pointerLockUpdate, pointerLockRelease, clickOptions, onPointerClickHelper, onClick, onDoubleClick, onMultiClick])
+    },[pointerLockRelease, clickOptions, onPointerClickHelper, onClick, onDoubleClick, onMultiClick])
 
     /**
      * The returned `onPointerDown` handler
@@ -395,49 +495,36 @@ export default function useUniversalPointerEvent(
         if (event.button === 0){
             // HOLD ACTION HANDLING ---------------------------------------------------
             if (POINTER_VALID.current.HOLD){
-                pointerLockUpdate("HOLD", pointerLockCheck(onHold, POINTER_LOCK.HOLD, POINTER_VALID.current.HOLD))
+                pointerLockAcquire("HOLD")
                 holdTimeoutID.current = setTimeout(()=>{
                     abortController.abort()
-                    pointerLockUpdate("CLICK",
-                        {
-                            SINGLE: pointerLockRelease(POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
-                            DOUBLE: pointerLockRelease(POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
-                            MULTI: pointerLockRelease(POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI)
-                        }
-                    )
-
+                    pointerLockRelease("CLICK")
                     onHold!.action(event)
-                    pointerLockUpdate("HOLD", pointerLockRelease(POINTER_LOCK.HOLD, POINTER_VALID.current.HOLD))
+                    pointerLockRelease("HOLD")
                 },onHold!.timeout ?? 1000)
             }
             // CONTEXT HOLD ACTION HANDLING -------------------------------------------
             // If a `onContext` action is defined, and the pointer is tocuh, start the timeout 
             if (event.pointerType == "touch"){
                 if (POINTER_VALID.current.CONTEXT){
-                    pointerLockUpdate("CONTEXT", pointerLockCheck(onContext, POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+                    pointerLockAcquire("CONTEXT")
                     contextHoldTimeoutID.current = setTimeout(()=>{
                         event.preventDefault()
                         
                         abortController.abort()
-                        pointerLockUpdate("CLICK",
-                            {
-                                SINGLE: pointerLockRelease(POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
-                                DOUBLE: pointerLockRelease(POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
-                                MULTI: pointerLockRelease(POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI)
-                            }
-                        )
+                        pointerLockRelease("CLICK")
 
                         onContext!.action(event)
-                        pointerLockUpdate("CONTEXT", pointerLockRelease(POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+                        pointerLockRelease("CONTEXT")
                     }, onContext!.timeout ?? 500)
                 }
             }
             // DOWN ACTION HANDLING ---------------------------------------------------
             if (POINTER_VALID.current.DOWN){
-                pointerLockUpdate("DOWN", pointerLockCheck(onDown, POINTER_LOCK.DOWN, POINTER_VALID.current.DOWN))
+                pointerLockAcquire("DOWN")
                 onDown!.action(event)
                 queueMicrotask(()=>{
-                    pointerLockUpdate("DOWN", pointerLockRelease(POINTER_LOCK.DOWN, POINTER_VALID.current.DOWN))
+                    pointerLockRelease("DOWN")
                 })
             }
 
@@ -451,34 +538,18 @@ export default function useUniversalPointerEvent(
                 POINTER_VALID.current.CLICK.DOUBLE || 
                 POINTER_VALID.current.CLICK.MULTI
             ){
-                // Update the current locks to match current valid clicks
-                pointerLockUpdate("CLICK",
-                    {
-                        SINGLE: pointerLockCheck(onClick, POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
-                        DOUBLE: pointerLockCheck(onDoubleClick, POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
-                        MULTI: pointerLockCheck(onMultiClick, POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI)
-                    }
-                )
+                pointerLockAcquire("CLICK")
                 
                 // Ready the `click` event on the incoming `pointerup` event
                 document.addEventListener("pointerup", ()=>{
                     onPointerClick(event)
-
-                    // Reset the locks to the state from before the current click
-                    pointerLockUpdate("CLICK",
-                        {
-                            SINGLE: pointerLockRelease(POINTER_LOCK.CLICK.SINGLE, POINTER_VALID.current.CLICK.SINGLE),
-                            DOUBLE: pointerLockRelease(POINTER_LOCK.CLICK.DOUBLE, POINTER_VALID.current.CLICK.DOUBLE),
-                            MULTI: pointerLockRelease(POINTER_LOCK.CLICK.MULTI, POINTER_VALID.current.CLICK.MULTI)
-                        }
-                    )
-
+                    pointerLockRelease("CLICK")
                 }, {once:true,signal: abortController.signal})
             }
 
         }
         
-    }, [onClick, onContext, onDoubleClick, onDown, onHold, onMultiClick, onPointerClick, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck])
+    }, [onClick, onContext, onDoubleClick, onDown, onHold, onMultiClick, onPointerClick, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
 
     /**
      * The returned `onPointerUp` handler  
@@ -491,10 +562,10 @@ export default function useUniversalPointerEvent(
         if (event.button === 0){
             // Clear the current timeouts for hold actions
             clearTimeout(holdTimeoutID.current!)
-            pointerLockUpdate("HOLD", pointerLockRelease(POINTER_LOCK.HOLD, POINTER_VALID.current.HOLD))
-
+            pointerLockRelease("HOLD")
+            
             clearTimeout(contextHoldTimeoutID.current!)
-            pointerLockUpdate("CONTEXT", pointerLockRelease(POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+            pointerLockRelease("CONTEXT")
 
             // If a `upAction` is defined, call the action
             POINTER_VALID.current = {
@@ -502,14 +573,14 @@ export default function useUniversalPointerEvent(
                 UP: pointerValidityCheck(onUp, POINTER_LOCK.UP)
             }
             if (POINTER_VALID.current.UP){
-                pointerLockUpdate("UP", pointerLockCheck(onUp, POINTER_LOCK.UP, POINTER_VALID.current.UP))
+                pointerLockAcquire("UP")
                 onUp!.action(event)
                 queueMicrotask(()=>{
-                    pointerLockUpdate("UP", pointerLockRelease(POINTER_LOCK.UP, POINTER_VALID.current.UP))
+                    pointerLockRelease("UP")
                 })
             }
         }
-    },[onUp, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck])
+    },[onUp, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
 
     const onContextMenu = useCallback((event:React.MouseEvent<HTMLElement>)=>{
         POINTER_VALID.current = {
@@ -518,14 +589,14 @@ export default function useUniversalPointerEvent(
         }
 
         if (POINTER_VALID.current.CONTEXT){
-            pointerLockUpdate("CONTEXT", pointerLockCheck(onContext, POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+            pointerLockAcquire("CONTEXT")
             event.preventDefault()
             onContext!.action(event as React.PointerEvent<HTMLElement>)
             queueMicrotask(()=>{
-                pointerLockUpdate("CONTEXT", pointerLockRelease(POINTER_LOCK.CONTEXT, POINTER_VALID.current.CONTEXT))
+                pointerLockRelease("CONTEXT")
             })
         }
-    },[onContext, pointerLockCheck, pointerLockRelease, pointerLockUpdate, pointerValidityCheck])
+    },[onContext, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
 
 
     return {onPointerDown, onPointerUp, onContextMenu} 
