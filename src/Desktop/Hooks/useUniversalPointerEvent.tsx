@@ -5,7 +5,8 @@ type UniversalPointerEventType = {
     onPointerDown: React.PointerEventHandler<HTMLElement>,
     /** Final `onPointerUp` callback function */
     onPointerUp: React.PointerEventHandler<HTMLElement>,
-    onContextMenu: React.MouseEventHandler<HTMLElement>
+    onContextMenu: React.MouseEventHandler<HTMLElement>,
+    onPointerMove: React.PointerEventHandler<HTMLElement>
 }
 
 type PointerPropType = {
@@ -38,6 +39,7 @@ export type useUniversalPointerEventPropsType = {
         action: React.PointerEventHandler<HTMLElement>,
         timeout?:number
     } & PointerPropPropagationOptionsType,
+    onMove?: PointerPropType,
     /** Data for the user defined `onClick` event */
     onClick?: PointerPropType & PointerPropPropagationOptionsType
     /** Data for the `onDoubleClick` event */
@@ -121,6 +123,7 @@ export default function useUniversalPointerEvent(
         onUp,
         onHold,
         onContext,
+        onMove,
         onClick,
         onDoubleClick,
         onMultiClick,
@@ -606,7 +609,14 @@ export default function useUniversalPointerEvent(
         }
     },[onContext, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
 
+    const onPointerMove = useCallback((event:React.PointerEvent<HTMLElement>)=>{
+        
+        if (onMove){
+            onMove.action(event)
+        }
+    },[onMove])
 
-    return {onPointerDown, onPointerUp, onContextMenu} 
+
+    return {onPointerDown, onPointerUp, onContextMenu, onPointerMove} 
 
 }
