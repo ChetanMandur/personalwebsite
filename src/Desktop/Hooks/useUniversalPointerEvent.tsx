@@ -39,7 +39,7 @@ export type useUniversalPointerEventPropsType = {
         action: React.PointerEventHandler<HTMLElement>,
         timeout?:number
     } & PointerPropPropagationOptionsType,
-    onMove?: PointerPropType,
+    onMove?: PointerPropType & PointerPropPropagationOptionsType,
     /** Data for the user defined `onClick` event */
     onClick?: PointerPropType & PointerPropPropagationOptionsType
     /** Data for the `onDoubleClick` event */
@@ -91,6 +91,7 @@ type LockType = {
     UP:boolean,
     HOLD: boolean,
     CONTEXT: boolean,
+    MOVE:boolean,
     CLICK:{
         SINGLE: boolean,
         DOUBLE: boolean,
@@ -110,6 +111,7 @@ let POINTER_LOCK:LockType = {
     UP: false,
     HOLD: false,
     CONTEXT: false,
+    MOVE:false,
     CLICK:{
         SINGLE: false,
         DOUBLE: false,
@@ -159,6 +161,7 @@ export default function useUniversalPointerEvent(
         UP: false,
         HOLD: false,
         CONTEXT: false,
+        MOVE: false,
         CLICK:{
             SINGLE: false,
             DOUBLE: false,
@@ -230,8 +233,17 @@ export default function useUniversalPointerEvent(
                 lock = POINTER_LOCK.CONTEXT
                 valid = POINTER_VALID.current.CONTEXT        
                 break;
+            
+            case "MOVE":
+                handler = onMove
+                lock = POINTER_LOCK.MOVE
+                valid = POINTER_VALID.current.MOVE
+                break
+            case "CLICK":
+                break
 
             default:
+                console.error("HANDLER TYPE NOT DEFINED")
                 break;
         }
 
@@ -611,10 +623,15 @@ export default function useUniversalPointerEvent(
 
     const onPointerMove = useCallback((event:React.PointerEvent<HTMLElement>)=>{
         
-        if (onMove){
-            onMove.action(event)
+        pointerValidityCheck("MOVE")
+        if (POINTER_VALID.current.MOVE){
+            pointerLockAcquire("MOVE")
+            onMove!.action(event)
+            queueMicrotask(()=>{
+                pointerLockRelease("MOVE")
+            })
         }
-    },[onMove])
+    },[onMove, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
 
 
     return {onPointerDown, onPointerUp, onContextMenu, onPointerMove} 
