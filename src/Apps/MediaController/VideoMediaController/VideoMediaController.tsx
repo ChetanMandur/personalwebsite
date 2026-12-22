@@ -5,6 +5,7 @@ import { VideoUpdatableOptions } from "../../MediaViewer/VideoMedia/VideoMedia"
 import { ContextMenuContext, contextMenuPropagation } from "../../../Desktop/Contexts/ContextMenuContext"
 import "./VideoMediaController.css"
 import { TooltipContext } from "../../../Desktop/Contexts/TooltipContext";
+import useUniversalPointerEvent from "../../../Desktop/Hooks/useUniversalPointerEvent";
 
 // Typing used to represent a single beat pad
 // Supposed to be akin to a beat pad/square on a sampler/drum machine
@@ -270,22 +271,36 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                 <div className="media-controller-section-progressbar">
                     {/* Play/pause button */}
                     <div className="media-controller-section-progressbar-playpause-button common-border" 
-                        onClick={(event)=>{
-                            changeValue("playing", Boolean(!currentOptions.playing));
-                            tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(!currentOptions.playing ? "Pause" : "Play")})
-                        }}
-                        onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(currentOptions.playing ? "Pause" : "Play")})}}
+                        {
+                            ...useUniversalPointerEvent({
+                                onClick:{
+                                    action(event){
+                                        changeValue("playing", Boolean(!currentOptions.playing));
+                                        tooltipDispatch({type:"SET", event:event  , dataType: "TEXT", data:(!currentOptions.playing ? "Pause" : "Play")})
+                                    }
+                                },
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(currentOptions.playing ? "Pause" : "Play")})
+                                    }
+                                }
+                            })
+                        }
                     >
                             <img src={currentOptions.playing == false ? "apps/Media/Video/play[486784].svg " : "apps/Media/Video/pause[506666].svg"} alt="" /> 
                     </div>
                     {/* Progress bar as a range input */}
                     <input type="range"  tabIndex={-1} value={currentOptions.currentTime} min={0} max={videoRef.current?.duration} step={0.000001} 
                         onChange={(event)=>{changeValue("currentTime", Number(event.target.value))}}
-                        onMouseMove={(event)=>{
-                            if (event.buttons == 0){
-                                tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Progress slider"})
-                            }
-                        }}
+                        {
+                            ...useUniversalPointerEvent({
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Progress slider"})
+                                    }
+                                }
+                            })
+                        }
                         name="currentTime" id="currentTime" 
                     />
 
@@ -330,11 +345,19 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                         changeValue("currentTime", currentFormOptions.currentTime)
                     }}
 
-                    onMouseMove={(event)=>{
-                        if (event.target != document.activeElement){
-                            tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Current time"})
-                        }
-                    }}
+                    {
+                        ...useUniversalPointerEvent({
+                            onMove:{
+                                action(event){
+                                    
+                                    if (event.target != document.activeElement){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Current time"})
+                                    }
+                                }
+                            }
+                        })
+                    }
+
                     
                 />
             </div>
@@ -348,7 +371,15 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                 
                 {/* Checkbox to enable/disable the ability to preserve pitch */}
                 <input type="checkbox" tabIndex={-1} checked={currentOptions.preservesPitch} onChange={()=>{changeValue("preservesPitch", Boolean(!currentOptions.preservesPitch))}} name="perservePitch" id="perservePitch"
-                    onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Preserve Pitch"})}}
+                    {
+                        ...useUniversalPointerEvent({
+                            onMove:{
+                                action(event){
+                                    tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Preserve Pitch"})
+                                }
+                            }
+                        })
+                    }
                 />
             </div>
             
@@ -365,12 +396,17 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                         changeValue("playbackRate", Number(event.target.value)); 
                         setCurrentFormOptions((pendingState)=>({...pendingState, playbackRate: Number(event.target.value)}))
                     }} 
-                    onMouseMove={(event)=>{
-                        if (event.buttons == 0){
-                            tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Playback rate slider"})
-                        }
-                    }}
-
+                    {
+                        ...useUniversalPointerEvent({
+                            onMove:{
+                                action(event){
+                                    if (event.buttons == 0){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Playback rate slider"})
+                                    }            
+                                }
+                            }
+                        })
+                    }
                 />
 
                 {/* Playback rate text as number input 
@@ -408,11 +444,17 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                         changeValue("playbackRate", currentFormOptions.playbackRate)
                     }}
 
-                    onMouseMove={(event)=>{
-                        if (event.target != document.activeElement){
-                            tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Current playback rate"})
-                        }
-                    }}
+                    {
+                        ...useUniversalPointerEvent({
+                            onMove:{
+                                action(event){
+                                    if (event.target != document.activeElement){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Current playback rate"})
+                                    }
+                                }
+                            }
+                        })
+                    }
                 />
             </div>
 
@@ -426,8 +468,20 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                     </div>
                     {/* Checkbox to enable/disable grayscale */}
                     <input type="checkbox" tabIndex={-1} checked={currentOptions.grayscale} onChange={()=>{changeValue("grayscale", Boolean(!currentOptions.grayscale))}} name="grayscale" id="grayscale" 
-                        onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(currentOptions.grayscale ? "Undo grayscale" : "Make grayscale")})}}
-                        onClick={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(!currentOptions.grayscale ? "Undo grayscale" : "Make grayscale")})}}
+                        {
+                            ...useUniversalPointerEvent({
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(currentOptions.grayscale ? "Undo grayscale" : "Make grayscale")})
+                                    }
+                                },
+                                onClick:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(!currentOptions.grayscale ? "Undo grayscale" : "Make grayscale")})
+                                    }
+                                }
+                            })
+                        }
                     />
                 </div>
                 {/* For inverse colour */}
@@ -438,8 +492,20 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                     </div>
                     {/* Checkbox to enable/disable inverse colour */}
                     <input type="checkbox" tabIndex={-1} checked={currentOptions.inverseColour} onChange={()=>{changeValue("inverseColour", Boolean(!currentOptions.inverseColour))}} name="inverseColour" id="inverseColour"
-                        onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(currentOptions.inverseColour ? "Undo colour invert" : "Invert colours")})}}
-                        onClick={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(!currentOptions.inverseColour ? "Undo colour invert" : "Invert colours")})}}
+                        {
+                            ...useUniversalPointerEvent({
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(currentOptions.inverseColour ? "Undo colour invert" : "Invert colours")})
+                                    }
+                                },
+                                onClick:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:(!currentOptions.inverseColour ? "Undo colour invert" : "Invert colours")})
+                                    }
+                                }
+                            })
+                        }
 
                     />
                 </div>
@@ -454,20 +520,30 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                     {/* '+' button, used to add a new beat pad 
                     (default values are the video's current values) */}
                     <div className="media-controller-section-titlebar-button common-border"
-                        onClick={()=>{
-                            let randomKey: string = "NO_KEY" + Math.random().toString()
-                            while (beatPadMappings.list[randomKey]){
-                                randomKey = "NO_KEY" + Math.random().toString()
-                            }
-                            beatPadMappings.list[randomKey] = {
-                                timeStamp: currentOptions.currentTime,
-                                playbackRate: currentOptions.playbackRate,
-                                preservesPitch: currentOptions.preservesPitch
-                                
-                            }
-                            setBeatPadMappings(beatPadMappings)
-                        }}
-                        onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Add a new beat pad"})}} 
+                        {
+                            ...useUniversalPointerEvent({
+                                onClick:{
+                                    action(){
+                                        let randomKey: string = "NO_KEY" + Math.random().toString()
+                                        while (beatPadMappings.list[randomKey]){
+                                            randomKey = "NO_KEY" + Math.random().toString()
+                                        }
+                                        beatPadMappings.list[randomKey] = {
+                                            timeStamp: currentOptions.currentTime,
+                                            playbackRate: currentOptions.playbackRate,
+                                            preservesPitch: currentOptions.preservesPitch
+                                            
+                                        }
+                                        setBeatPadMappings(beatPadMappings)
+                                    }
+                                },
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Add a new beat pad"})
+                                    }
+                                }
+                            })
+                        }
                     >
                         +
                     </div>
@@ -484,72 +560,89 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                             return(
                                 // Main encapsulating div
                                 <div className="beat-pad-section-value common-border" key={"beat-pad-value"+beatPadNumber}
-                                    onClick={()=>{applyBeatPadValue(currentBeatPadValue)}}
-                                    onContextMenu={(event)=>{
-                                        contextMenuPropagation(event)
-                                        contextMenuDispatch({
-                                            type:"SET",
-                                            event: event,
-                                            options:{
-                                                "Delete pad": ()=>{
-                                                    delete beatPadMappings.list[currentKeyCode]
-                                                    setBeatPadMappings(beatPadMappings)
-
-                                                },
-                                                "Update pad with current": ()=>{
-                                                    setCurrentOptions(pendingState =>{
-                                                        beatPadMappings.list[currentKeyCode] = {
-                                                            ...currentBeatPadValue, 
-                                                            timeStamp: pendingState.currentTime,
-                                                            playbackRate: pendingState.playbackRate,
-                                                            preservesPitch: pendingState.preservesPitch
-                                                        }
-                                                        setBeatPadMappings(beatPadMappings)
-                                                        return pendingState
-                                                    })
-                                                    
-                                                },
-                                                "Update pad timestamp": ()=>{
-                                                    setCurrentOptions(pendingState =>{
-                                                        beatPadMappings.list[currentKeyCode] = {
-                                                            ...currentBeatPadValue, 
-                                                            timeStamp: pendingState.currentTime,
-                                                        }
-                                                        setBeatPadMappings(beatPadMappings)
-                                                        return pendingState
-                                                    })
-                                                },
-                                                "Update pad playbackrate": ()=>{
-                                                    setCurrentOptions(pendingState =>{
-                                                        beatPadMappings.list[currentKeyCode] = {
-                                                            ...currentBeatPadValue, 
-                                                            playbackRate: pendingState.playbackRate,
-                                                        }
-                                                        setBeatPadMappings(beatPadMappings)
-                                                        return pendingState
-                                                    })
-                                                },
-                                                "Swap pad preserve pitch": ()=>{
-                                                    beatPadMappings.list[currentKeyCode] = {
-                                                        ...currentBeatPadValue, 
-                                                        preservesPitch: !currentBeatPadValue.preservesPitch
-                                                    }
-                                                    setBeatPadMappings(beatPadMappings)
-                                                },
-                                                "Set key value": ()=>{
-                                                    setBeatPadMappings({toMap: currentKeyCode, list: beatPadMappings.list})
+                                    {
+                                        
+                                        
+                                        ...useUniversalPointerEvent({
+                                            onClick:{
+                                                action(){
+                                                    applyBeatPadValue(currentBeatPadValue)
                                                 }
-                                            }
+                                            },
+                                            onMove:{
+                                                action(event){
+                                                    tooltipDispatch({type:"SET", event:event, dataType: "TEXT", 
+                                                    data:`Beatpad #${beatPadNumber}\n
+                                                            ${currentKeyCode.substring(0,6) != "NO_KEY" ? "Assigned to keyboard key: "+currentKeyCode : "Not assigned to keyboard key"}
+                                                            ${currentBeatPadValue.preservesPitch ? "Preserves pitch" : "Alters pitch"}
+                                                            ${currentBeatPadValue.playbackRate}x Playback rate
+                                                            Jumps to timestamp: ${currentBeatPadValue.timeStamp} 
+                                                            `
+                                                    })
+                                                }
+                                            },
+                                            onContext:{
+                                                action(event){
+                                                    contextMenuPropagation(event)
+                                                    contextMenuDispatch({
+                                                        type:"SET",
+                                                        event: event,
+                                                        options:{
+                                                            "Delete pad": ()=>{
+                                                                delete beatPadMappings.list[currentKeyCode]
+                                                                setBeatPadMappings(beatPadMappings)
+
+                                                            },
+                                                            "Update pad with current": ()=>{
+                                                                setCurrentOptions(pendingState =>{
+                                                                    beatPadMappings.list[currentKeyCode] = {
+                                                                        ...currentBeatPadValue, 
+                                                                        timeStamp: pendingState.currentTime,
+                                                                        playbackRate: pendingState.playbackRate,
+                                                                        preservesPitch: pendingState.preservesPitch
+                                                                    }
+                                                                    setBeatPadMappings(beatPadMappings)
+                                                                    return pendingState
+                                                                })
+                                                                
+                                                            },
+                                                            "Update pad timestamp": ()=>{
+                                                                setCurrentOptions(pendingState =>{
+                                                                    beatPadMappings.list[currentKeyCode] = {
+                                                                        ...currentBeatPadValue, 
+                                                                        timeStamp: pendingState.currentTime,
+                                                                    }
+                                                                    setBeatPadMappings(beatPadMappings)
+                                                                    return pendingState
+                                                                })
+                                                            },
+                                                            "Update pad playbackrate": ()=>{
+                                                                setCurrentOptions(pendingState =>{
+                                                                    beatPadMappings.list[currentKeyCode] = {
+                                                                        ...currentBeatPadValue, 
+                                                                        playbackRate: pendingState.playbackRate,
+                                                                    }
+                                                                    setBeatPadMappings(beatPadMappings)
+                                                                    return pendingState
+                                                                })
+                                                            },
+                                                            "Swap pad preserve pitch": ()=>{
+                                                                beatPadMappings.list[currentKeyCode] = {
+                                                                    ...currentBeatPadValue, 
+                                                                    preservesPitch: !currentBeatPadValue.preservesPitch
+                                                                }
+                                                                setBeatPadMappings(beatPadMappings)
+                                                            },
+                                                            "Set key value": ()=>{
+                                                                setBeatPadMappings({toMap: currentKeyCode, list: beatPadMappings.list})
+                                                            }
+                                                        }
+                                                    })
+                                                }
+                                            },
+
                                         })
-                                    }}
-                                    onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", 
-                                        data:`Beatpad #${beatPadNumber}\n
-                                                ${currentKeyCode.substring(0,6) != "NO_KEY" ? "Assigned to keyboard key: "+currentKeyCode : "Not assigned to keyboard key"}
-                                                ${currentBeatPadValue.preservesPitch ? "Preserves pitch" : "Alters pitch"}
-                                                ${currentBeatPadValue.playbackRate}x Playback rate
-                                                Jumps to timestamp: ${currentBeatPadValue.timeStamp} 
-                                                `
-                                        })}}
+                                    }
                                 >
                                     {/* Contents of the beat pad item */}
                                     {beatPadNumber} <br/>
@@ -573,77 +666,97 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                     Colour Swap
                     {/* '+' button, used to add a new colour swap value (default values are swapping black with black within a range of 0) */}
                     <div className="media-controller-section-titlebar-button common-border" 
-                        onClick={()=>{
-                            changeValue("colourSwapList", {
-                                values:[...currentOptions.colourSwapList.values, {
-                                    from:{red:0, green:0, blue:0, alpha:0},
-                                    to:{red:0, green:0, blue:0, alpha:0},
-                                    range:0
-                                }],
-                                changedPixels: currentOptions.colourSwapList.changedPixels
+                        {
+                            ...useUniversalPointerEvent({
+                                onClick:{
+                                    action(){
+                                        changeValue("colourSwapList", {
+                                            values:[...currentOptions.colourSwapList.values, {
+                                                from:{red:0, green:0, blue:0, alpha:0},
+                                                to:{red:0, green:0, blue:0, alpha:0},
+                                                range:0
+                                            }],
+                                            changedPixels: currentOptions.colourSwapList.changedPixels
+                                        })
+                                    }
+                                },
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Adds a new blank colour swap value"})
+                                    }
+                                }
                             })
-                        }}
-                        onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Adds a new blank colour swap value"})}}
+                        }
                     >
                         +
                     </div>
 
                     {/* 'Random' button, used to add a new colour swap value based on the pixels current on screen */}
                     <div className="media-controller-section-titlebar-button common-border" 
-                        onClick={()=>{
-                            // Get the current frame + its accompanying data
-                            const canvasContext = canvasRef.current!.getContext("2d")! 
-                            const videoFrame = canvasContext.getImageData(
-                                0,
-                                0,
-                                canvasRef.current!.width, 
-                                canvasRef.current!.height
-                            )
-                            const frameData = videoFrame.data
-                            const totalPixels = frameData.length/4
+                        {
+                            ...useUniversalPointerEvent({
+                                onClick:{
+                                    action(){
+                                        // Get the current frame + its accompanying data
+                                        const canvasContext = canvasRef.current!.getContext("2d")! 
+                                        const videoFrame = canvasContext.getImageData(
+                                            0,
+                                            0,
+                                            canvasRef.current!.width, 
+                                            canvasRef.current!.height
+                                        )
+                                        const frameData = videoFrame.data
+                                        const totalPixels = frameData.length/4
 
-                            // If all the pixels have not been changed
-                            if (currentOptions.colourSwapList.changedPixels.current!.size != totalPixels ){
-                                // Grab random pixel (from pool of all pixels)
-                                let randomPixel = (Math.floor(Math.random() * (totalPixels)))
+                                        // If all the pixels have not been changed
+                                        if (currentOptions.colourSwapList.changedPixels.current!.size != totalPixels ){
+                                            // Grab random pixel (from pool of all pixels)
+                                            let randomPixel = (Math.floor(Math.random() * (totalPixels)))
 
-                                // If random pixel has been changed, keep selecting new one until we find one that hasnt been changed
-                                while (currentOptions.colourSwapList.changedPixels.current!.has(randomPixel)){ 
-                                    randomPixel = (Math.floor(Math.random() * (totalPixels)))
+                                            // If random pixel has been changed, keep selecting new one until we find one that hasnt been changed
+                                            while (currentOptions.colourSwapList.changedPixels.current!.has(randomPixel)){ 
+                                                randomPixel = (Math.floor(Math.random() * (totalPixels)))
+                                            }
+                                            
+                                            // Find RGB value of random pixel
+                                            const randomPixelIndex = randomPixel * 4
+
+                                            const fromRed = frameData[randomPixelIndex + 0]
+                                            const fromGreen = frameData[randomPixelIndex + 1]
+                                            const fromBlue = frameData[randomPixelIndex + 2]
+
+                                            // Generate new RGB value for random pixel to swap to
+                                            const toRed = Math.floor(Math.random() * (256))
+                                            const toGreen = Math.floor(Math.random() * (256))
+                                            const toBlue = Math.floor(Math.random() * (256))
+                        
+                                            // Create new colour swap values with:
+                                                // RGB value of random pixel 
+                                                // The newly genereated RGB value to swap to
+                                                // Random range value (from 0-100)
+                                            changeValue("colourSwapList", {
+                                                values: [...currentOptions.colourSwapList.values, {
+                                                    from:{red:fromRed, green:fromGreen, blue:fromBlue, alpha:0},
+                                                    to:{red:toRed, green:toGreen, blue:toBlue, alpha:0},
+                                                    range:Math.floor(Math.random() * (100))
+                                                }],
+                                                changedPixels: currentOptions.colourSwapList.changedPixels
+                                            })
+                                        }
+
+                                        // If all pixels have been changed/swapped, do nothing (other than this console message)
+                                        if (currentOptions.colourSwapList.changedPixels.current!.size == totalPixels){
+                                            console.log("no pixels in current frame to randomize")
+                                        }
+                                    }
+                                },
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Changes a random colour current on screen"})
+                                    }
                                 }
-                                
-                                // Find RGB value of random pixel
-                                const randomPixelIndex = randomPixel * 4
-
-                                const fromRed = frameData[randomPixelIndex + 0]
-                                const fromGreen = frameData[randomPixelIndex + 1]
-                                const fromBlue = frameData[randomPixelIndex + 2]
-
-                                // Generate new RGB value for random pixel to swap to
-                                const toRed = Math.floor(Math.random() * (256))
-                                const toGreen = Math.floor(Math.random() * (256))
-                                const toBlue = Math.floor(Math.random() * (256))
-            
-                                // Create new colour swap values with:
-                                    // RGB value of random pixel 
-                                    // The newly genereated RGB value to swap to
-                                    // Random range value (from 0-100)
-                                changeValue("colourSwapList", {
-                                    values: [...currentOptions.colourSwapList.values, {
-                                        from:{red:fromRed, green:fromGreen, blue:fromBlue, alpha:0},
-                                        to:{red:toRed, green:toGreen, blue:toBlue, alpha:0},
-                                        range:Math.floor(Math.random() * (100))
-                                    }],
-                                    changedPixels: currentOptions.colourSwapList.changedPixels
-                                })
-                            }
-
-                            // If all pixels have been changed/swapped, do nothing (other than this console message)
-                            if (currentOptions.colourSwapList.changedPixels.current!.size == totalPixels){
-                                console.log("no pixels in current frame to randomize")
-                            }
-                        }}
-                        onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Changes a random colour current on screen"})}}
+                            })
+                        }
                     >
                         Random
                     </div>
@@ -659,15 +772,32 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                                 return(
                                     // Main encapsulating div
                                     <div className="colour-swap-section-value" key={"colour-swap-value"+index}
-                                        onMouseMove={(event)=>{tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:
-                                            `Swaps colour (${value.from.red},${value.from.green},${value.from.blue}) to (${value.to.red},${value.to.green},${value.to.blue}) with a threshold of ${value.range}`
-                                        })}}
+                                        {
+                                            ...useUniversalPointerEvent({
+                                                onMove:{
+                                                    action(event){
+                                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:
+                                                            `Swaps colour (${value.from.red},${value.from.green},${value.from.blue}) to (${value.to.red},${value.to.green},${value.to.blue}) with a threshold of ${value.range}`
+                                                        })
+                                                    }
+                                                }
+                                            })
+                                        }
                                     >
                                         {/* Colour input for the 'from' value */}
                                         <div className="colour-swap-section-value-option">
                                             FROM:
                                             <input type="color" value={rgbToHex(value.from.red, value.from.green, value.from.blue)} name="from-color-swap" id="from-color-swap"
-                                                onMouseMove={(event)=>{event.stopPropagation();tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change colour to swap"})}}
+                                                {
+                                                    ...useUniversalPointerEvent({
+                                                        onMove:{
+                                                            action(event){
+                                                                event.stopPropagation()
+                                                                tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change colour to swap"})
+                                                            }
+                                                        }
+                                                    })
+                                                }
                                                 onChange={(event)=>{
                                                     // Given value is in hex format, need to convert before applying to colour swap value
                                                     [value.from.red, value.from.green, value.from.blue] = hexToRGB(event.target.value)
@@ -685,7 +815,16 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                                         <div className="colour-swap-section-value-option">
                                             TO:
                                             <input type="color" value={rgbToHex(value.to.red, value.to.green, value.to.blue)} name="to-color-swap" id="to-color-swap"
-                                                onMouseMove={(event)=>{event.stopPropagation();tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change colour to swap to"})}}
+                                                {
+                                                    ...useUniversalPointerEvent({
+                                                        onMove:{
+                                                            action(event){
+                                                                event.stopPropagation()
+                                                                tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change colour to swap to"})
+                                                            }
+                                                        }
+                                                    })
+                                                }
                                                 onChange={(event)=>{
                                                     // Given value is in hex format, need to convert before applying to colour swap value
                                                     [value.to.red, value.to.green, value.to.blue] = hexToRGB(event.target.value)
@@ -703,13 +842,18 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                                         <div className="colour-swap-section-value-option" >
                                             RANGE:
                                             <input type="number" className="colour-swap-section-value-option-number" placeholder="0" value={value.range || ''} min={0} max={255}
-                                                onMouseMove={(event)=>{
-                                                    event.stopPropagation();
-                                                    if (event.target != document.activeElement){
-                                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change range threshold"})
-                                                    }
-                                                }}
-                                               
+                                                {
+                                                    ...useUniversalPointerEvent({
+                                                        onMove:{
+                                                            action(event){
+                                                                event.stopPropagation();
+                                                                if (event.target != document.activeElement){
+                                                                    tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change range threshold"})
+                                                                }            
+                                                            }
+                                                        }
+                                                    })
+                                                }                                       
                                                 onChange={(event)=>{
                                                     const targetValue = Number(event.target.value)
                                                     // Apply value if number would be in range
@@ -744,7 +888,15 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                                             
                                         {/* Button to delete colour swap value */}
                                         <div className="colour-swap-delete common-border" 
-                                            onMouseMove={(event)=>{event.stopPropagation();tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Delete colour swap value"})}}
+                                            {
+                                                ...useUniversalPointerEvent({
+                                                    onMove:{
+                                                        action(event){
+                                                            event.stopPropagation();tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Delete colour swap value"})
+                                                        }
+                                                    }
+                                                })
+                                            }
                                             onClick={()=>{
                                                 // Remove current index from values list
                                                 currentOptions.colourSwapList.values.splice(index, 1)
