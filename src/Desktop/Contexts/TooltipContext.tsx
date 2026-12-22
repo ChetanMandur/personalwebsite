@@ -12,7 +12,7 @@ export type TooltipProperties = {
 type TooltipReducerAction = 
     {
         type: "SET", 
-        event: React.MouseEvent<HTMLDivElement, MouseEvent>, 
+        event: React.PointerEvent<HTMLElement>, 
         source?: string,
         duration?: number,
         dataType: TooltipProperties["dataType"], 
