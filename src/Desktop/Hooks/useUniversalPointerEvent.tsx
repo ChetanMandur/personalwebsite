@@ -622,6 +622,12 @@ export default function useUniversalPointerEvent(
     },[onContext, pointerLockAcquire, pointerLockRelease, pointerValidityCheck])
 
     const onPointerMove = useCallback((event:React.PointerEvent<HTMLElement>)=>{
+        // Clear the current timeouts for hold actions
+        clearTimeout(holdTimeoutID.current!)
+        pointerLockRelease("HOLD")
+        
+        clearTimeout(contextHoldTimeoutID.current!)
+        pointerLockRelease("CONTEXT")
         
         pointerValidityCheck("MOVE")
         if (POINTER_VALID.current.MOVE){
