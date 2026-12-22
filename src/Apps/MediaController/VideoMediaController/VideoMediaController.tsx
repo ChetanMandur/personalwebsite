@@ -55,8 +55,6 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
     // State for storing all beatpad properties
     const [beatPadMappings, setBeatPadMappings] = useState<BeatPadMapping>({toMap: null, list: {}})
 
-    // Used to provide a context menu for each individual beatpad
-    const {contextMenuDispatch} = useContext(ContextMenuContext)
 
     // Used to provide a tooltip for each option
     const {tooltipDispatch} = useContext(TooltipContext)
@@ -553,106 +551,16 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                     {
                         // For each beat pad
                         Object.entries(beatPadMappings.list).map((item, index)=>{
-                            const [currentKeyCode, currentBeatPadValue] = item
-                            const beatPadNumber = index + 1
-                            
-                            // Create the beatpad
                             return(
-                                // Main encapsulating div
-                                <div className="beat-pad-section-value common-border" key={"beat-pad-value"+beatPadNumber}
-                                    {
-                                        
-                                        
-                                        ...useUniversalPointerEvent({
-                                            onClick:{
-                                                action(){
-                                                    applyBeatPadValue(currentBeatPadValue)
-                                                }
-                                            },
-                                            onMove:{
-                                                action(event){
-                                                    tooltipDispatch({type:"SET", event:event, dataType: "TEXT", 
-                                                    data:`Beatpad #${beatPadNumber}\n
-                                                            ${currentKeyCode.substring(0,6) != "NO_KEY" ? "Assigned to keyboard key: "+currentKeyCode : "Not assigned to keyboard key"}
-                                                            ${currentBeatPadValue.preservesPitch ? "Preserves pitch" : "Alters pitch"}
-                                                            ${currentBeatPadValue.playbackRate}x Playback rate
-                                                            Jumps to timestamp: ${currentBeatPadValue.timeStamp} 
-                                                            `
-                                                    })
-                                                }
-                                            },
-                                            onContext:{
-                                                action(event){
-                                                    contextMenuPropagation(event)
-                                                    contextMenuDispatch({
-                                                        type:"SET",
-                                                        event: event,
-                                                        options:{
-                                                            "Delete pad": ()=>{
-                                                                delete beatPadMappings.list[currentKeyCode]
-                                                                setBeatPadMappings(beatPadMappings)
-
-                                                            },
-                                                            "Update pad with current": ()=>{
-                                                                setCurrentOptions(pendingState =>{
-                                                                    beatPadMappings.list[currentKeyCode] = {
-                                                                        ...currentBeatPadValue, 
-                                                                        timeStamp: pendingState.currentTime,
-                                                                        playbackRate: pendingState.playbackRate,
-                                                                        preservesPitch: pendingState.preservesPitch
-                                                                    }
-                                                                    setBeatPadMappings(beatPadMappings)
-                                                                    return pendingState
-                                                                })
-                                                                
-                                                            },
-                                                            "Update pad timestamp": ()=>{
-                                                                setCurrentOptions(pendingState =>{
-                                                                    beatPadMappings.list[currentKeyCode] = {
-                                                                        ...currentBeatPadValue, 
-                                                                        timeStamp: pendingState.currentTime,
-                                                                    }
-                                                                    setBeatPadMappings(beatPadMappings)
-                                                                    return pendingState
-                                                                })
-                                                            },
-                                                            "Update pad playbackrate": ()=>{
-                                                                setCurrentOptions(pendingState =>{
-                                                                    beatPadMappings.list[currentKeyCode] = {
-                                                                        ...currentBeatPadValue, 
-                                                                        playbackRate: pendingState.playbackRate,
-                                                                    }
-                                                                    setBeatPadMappings(beatPadMappings)
-                                                                    return pendingState
-                                                                })
-                                                            },
-                                                            "Swap pad preserve pitch": ()=>{
-                                                                beatPadMappings.list[currentKeyCode] = {
-                                                                    ...currentBeatPadValue, 
-                                                                    preservesPitch: !currentBeatPadValue.preservesPitch
-                                                                }
-                                                                setBeatPadMappings(beatPadMappings)
-                                                            },
-                                                            "Set key value": ()=>{
-                                                                setBeatPadMappings({toMap: currentKeyCode, list: beatPadMappings.list})
-                                                            }
-                                                        }
-                                                    })
-                                                }
-                                            },
-
-                                        })
-                                    }
-                                >
-                                    {/* Contents of the beat pad item */}
-                                    {beatPadNumber} <br/>
-                                    {beatPadMappings.toMap == currentKeyCode ? <>Press a key <br/></>: (
-                                        currentKeyCode.substring(0,6) != "NO_KEY" ? <>{currentKeyCode} <br/></> : <>Unassigned<br/></>
-                                    )}
-                                    {currentBeatPadValue.preservesPitch ? <>True</> : <>False</>} <br/>
-                                    {currentBeatPadValue.playbackRate}x <br/>
-                                    {currentBeatPadValue.timeStamp} <br/>
-                                </div>
+                                <BeatPadItem
+                                    key={index+1}
+                                    item={item}
+                                    index={index}
+                                    applyBeatPadValue={applyBeatPadValue}
+                                    beatPadMappings={beatPadMappings}
+                                    setBeatPadMappings={setBeatPadMappings}
+                                    setCurrentOptions={setCurrentOptions}
+                                />
                             )
                         })
                     }
@@ -916,6 +824,131 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
             </div>
         </>
     )
+}
+
+type BeatPadItemProps = {
+    item: [string, BeatPadValue]
+    index: number
+    applyBeatPadValue: (beatPadValue: BeatPadValue) => void,
+    beatPadMappings: BeatPadMapping,
+    setBeatPadMappings: React.Dispatch<React.SetStateAction<BeatPadMapping>>,
+    setCurrentOptions: React.Dispatch<React.SetStateAction<VideoUpdatableOptions>>
+}
+function BeatPadItem(
+    {
+        item,
+        index,
+        applyBeatPadValue,
+        beatPadMappings,
+        setBeatPadMappings,
+        setCurrentOptions,
 
 
+    }:BeatPadItemProps){
+
+    const {tooltipDispatch}= useContext(TooltipContext)
+
+    // Used to provide a context menu for each individual beatpad
+    const {contextMenuDispatch} = useContext(ContextMenuContext)
+
+    const [currentKeyCode, currentBeatPadValue] = item
+    const beatPadNumber = index + 1
+    
+    // Create the beatpad
+    return(
+        // Main encapsulating div
+        <div className="beat-pad-section-value common-border" key={"beat-pad-value"+beatPadNumber}
+            {
+                            
+                ...useUniversalPointerEvent({
+                    onClick:{
+                        action(){
+                            applyBeatPadValue(currentBeatPadValue)
+                        }
+                    },
+                    onMove:{
+                        action(event){
+                            tooltipDispatch({type:"SET", event:event, dataType: "TEXT", 
+                            data:`Beatpad #${beatPadNumber}\n
+                                    ${currentKeyCode.substring(0,6) != "NO_KEY" ? "Assigned to keyboard key: "+currentKeyCode : "Not assigned to keyboard key"}
+                                    ${currentBeatPadValue.preservesPitch ? "Preserves pitch" : "Alters pitch"}
+                                    ${currentBeatPadValue.playbackRate}x Playback rate
+                                    Jumps to timestamp: ${currentBeatPadValue.timeStamp} 
+                                    `
+                            })
+                        }
+                    },
+                    onContext:{
+                        action(event){
+                            contextMenuPropagation(event)
+                            contextMenuDispatch({
+                                type:"SET",
+                                event: event,
+                                options:{
+                                    "Delete pad": ()=>{
+                                        delete beatPadMappings.list[currentKeyCode]
+                                        setBeatPadMappings(beatPadMappings)
+
+                                    },
+                                    "Update pad with current": ()=>{
+                                        setCurrentOptions(pendingState =>{
+                                            beatPadMappings.list[currentKeyCode] = {
+                                                ...currentBeatPadValue, 
+                                                timeStamp: pendingState.currentTime,
+                                                playbackRate: pendingState.playbackRate,
+                                                preservesPitch: pendingState.preservesPitch
+                                            }
+                                            setBeatPadMappings(beatPadMappings)
+                                            return pendingState
+                                        })
+                                        
+                                    },
+                                    "Update pad timestamp": ()=>{
+                                        setCurrentOptions(pendingState =>{
+                                            beatPadMappings.list[currentKeyCode] = {
+                                                ...currentBeatPadValue, 
+                                                timeStamp: pendingState.currentTime,
+                                            }
+                                            setBeatPadMappings(beatPadMappings)
+                                            return pendingState
+                                        })
+                                    },
+                                    "Update pad playbackrate": ()=>{
+                                        setCurrentOptions(pendingState =>{
+                                            beatPadMappings.list[currentKeyCode] = {
+                                                ...currentBeatPadValue, 
+                                                playbackRate: pendingState.playbackRate,
+                                            }
+                                            setBeatPadMappings(beatPadMappings)
+                                            return pendingState
+                                        })
+                                    },
+                                    "Swap pad preserve pitch": ()=>{
+                                        beatPadMappings.list[currentKeyCode] = {
+                                            ...currentBeatPadValue, 
+                                            preservesPitch: !currentBeatPadValue.preservesPitch
+                                        }
+                                        setBeatPadMappings(beatPadMappings)
+                                    },
+                                    "Set key value": ()=>{
+                                        setBeatPadMappings({toMap: currentKeyCode, list: beatPadMappings.list})
+                                    }
+                                }
+                            })
+                        }
+                    },
+
+                })
+            }
+        >
+            {/* Contents of the beat pad item */}
+            {beatPadNumber} <br/>
+            {beatPadMappings.toMap == currentKeyCode ? <>Press a key <br/></>: (
+                currentKeyCode.substring(0,6) != "NO_KEY" ? <>{currentKeyCode} <br/></> : <>Unassigned<br/></>
+            )}
+            {currentBeatPadValue.preservesPitch ? <>True</> : <>False</>} <br/>
+            {currentBeatPadValue.playbackRate}x <br/>
+            {currentBeatPadValue.timeStamp} <br/>
+        </div>
+    )
 }
