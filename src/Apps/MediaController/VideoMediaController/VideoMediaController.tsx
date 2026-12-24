@@ -676,147 +676,15 @@ export function VideoMediaController({app_running_id,startingValues, videoRef,ca
                         currentOptions.colourSwapList.values.map(
                             (value, index)=>{
                                 
-                                // Create the colour swap value
-                                return(
-                                    // Main encapsulating div
-                                    <div className="colour-swap-section-value" key={"colour-swap-value"+index}
-                                        {
-                                            ...useUniversalPointerEvent({
-                                                onMove:{
-                                                    action(event){
-                                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:
-                                                            `Swaps colour (${value.from.red},${value.from.green},${value.from.blue}) to (${value.to.red},${value.to.green},${value.to.blue}) with a threshold of ${value.range}`
-                                                        })
-                                                    }
-                                                }
-                                            })
-                                        }
-                                    >
-                                        {/* Colour input for the 'from' value */}
-                                        <div className="colour-swap-section-value-option">
-                                            FROM:
-                                            <input type="color" value={rgbToHex(value.from.red, value.from.green, value.from.blue)} name="from-color-swap" id="from-color-swap"
-                                                {
-                                                    ...useUniversalPointerEvent({
-                                                        onMove:{
-                                                            action(event){
-                                                                event.stopPropagation()
-                                                                tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change colour to swap"})
-                                                            }
-                                                        }
-                                                    })
-                                                }
-                                                onChange={(event)=>{
-                                                    // Given value is in hex format, need to convert before applying to colour swap value
-                                                    [value.from.red, value.from.green, value.from.blue] = hexToRGB(event.target.value)
-                                                    // Reapply modified value @ index
-                                                    currentOptions.colourSwapList.values[index] = value
-                                                    changeValue("colourSwapList", {
-                                                        values: currentOptions.colourSwapList.values,
-                                                        changedPixels: currentOptions.colourSwapList.changedPixels
-                                                    })
-                                                }}
-                                            />
-                                        </div>
-
-                                        {/* Colour input for the 'to' value */}
-                                        <div className="colour-swap-section-value-option">
-                                            TO:
-                                            <input type="color" value={rgbToHex(value.to.red, value.to.green, value.to.blue)} name="to-color-swap" id="to-color-swap"
-                                                {
-                                                    ...useUniversalPointerEvent({
-                                                        onMove:{
-                                                            action(event){
-                                                                event.stopPropagation()
-                                                                tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change colour to swap to"})
-                                                            }
-                                                        }
-                                                    })
-                                                }
-                                                onChange={(event)=>{
-                                                    // Given value is in hex format, need to convert before applying to colour swap value
-                                                    [value.to.red, value.to.green, value.to.blue] = hexToRGB(event.target.value)
-                                                    // Reapply modified value @ index
-                                                    currentOptions.colourSwapList.values[index] = value
-                                                    changeValue("colourSwapList", {
-                                                        values: currentOptions.colourSwapList.values,
-                                                        changedPixels: currentOptions.colourSwapList.changedPixels
-                                                    })
-                                                }}
-                                            />
-                                        </div>
-                                        
-                                        {/* Number input for the 'range' value */}
-                                        <div className="colour-swap-section-value-option" >
-                                            RANGE:
-                                            <input type="number" className="colour-swap-section-value-option-number" placeholder="0" value={value.range || ''} min={0} max={255}
-                                                {
-                                                    ...useUniversalPointerEvent({
-                                                        onMove:{
-                                                            action(event){
-                                                                event.stopPropagation();
-                                                                if (event.target != document.activeElement){
-                                                                    tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change range threshold"})
-                                                                }            
-                                                            }
-                                                        }
-                                                    })
-                                                }                                       
-                                                onChange={(event)=>{
-                                                    const targetValue = Number(event.target.value)
-                                                    // Apply value if number would be in range
-                                                    if (targetValue >= 0 && targetValue <= 255){
-                                                        // Update value
-                                                        value.range = targetValue
-                                                        // Reapply value @ index
-                                                        currentOptions.colourSwapList.values[index] = value
-                                                        changeValue("colourSwapList", {
-                                                            values: currentOptions.colourSwapList.values,
-                                                            changedPixels: currentOptions.colourSwapList.changedPixels
-                                                        })
-                                                    }
-                                                }}
-                                                // Some keys are to have unique effects
-                                                onKeyDown={(event)=>{
-                                                    switch (event.key) {
-                                                        // No negative numbers are allowed
-                                                        case "-":
-                                                            event.preventDefault()
-                                                            break;
-                                                        // Pressing 'Enter' signifies that the user wishes to apply changes/unfocus
-                                                        case "Enter":
-                                                            event.currentTarget.blur()
-                                                            break;
-                                                        default:
-                                                            break;
-                                                    }
-                                                }}
-                                            />
-                                        </div>
-                                            
-                                        {/* Button to delete colour swap value */}
-                                        <div className="colour-swap-delete common-border" 
-                                            {
-                                                ...useUniversalPointerEvent({
-                                                    onMove:{
-                                                        action(event){
-                                                            event.stopPropagation();tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Delete colour swap value"})
-                                                        }
-                                                    }
-                                                })
-                                            }
-                                            onClick={()=>{
-                                                // Remove current index from values list
-                                                currentOptions.colourSwapList.values.splice(index, 1)
-                                                // Reapply list into state
-                                                changeValue("colourSwapList", {
-                                                    values: currentOptions.colourSwapList.values,
-                                                    changedPixels: currentOptions.colourSwapList.changedPixels
-                                                })
-                                            }}
-                                        >Remove</div>
-                                    </div>
-                                )
+                                return <ColourSwapItem 
+                                    key={"colour-swap-value-component"+index}
+                                    value={value}
+                                    index={index}
+                                    rgbToHex={rgbToHex}
+                                    hexToRGB={hexToRGB}
+                                    currentOptions={currentOptions}
+                                    changeValue={changeValue}
+                                />
                             }
                         )
                     }
@@ -859,7 +727,7 @@ function BeatPadItem(
         // Main encapsulating div
         <div className="beat-pad-section-value common-border" key={"beat-pad-value"+beatPadNumber}
             {
-                            
+
                 ...useUniversalPointerEvent({
                     onClick:{
                         action(){
@@ -949,6 +817,169 @@ function BeatPadItem(
             {currentBeatPadValue.preservesPitch ? <>True</> : <>False</>} <br/>
             {currentBeatPadValue.playbackRate}x <br/>
             {currentBeatPadValue.timeStamp} <br/>
+        </div>
+    )
+}
+
+type ColourSwapItemProp = {
+    value: VideoUpdatableOptions["colourSwapList"]["values"][number]
+    index: number
+    rgbToHex: (red: number, green: number, blue: number) => string,
+    hexToRGB: (hex: string)=> [red: number, green: number, blue: number],
+    currentOptions: VideoUpdatableOptions,
+    changeValue: <T extends keyof VideoUpdatableOptions>(newOptionKey: T, newOptionValue: VideoUpdatableOptions[T]) => void
+}
+
+function ColourSwapItem({
+    value,
+    index,
+    rgbToHex,
+    hexToRGB,
+    currentOptions,
+    changeValue
+}:ColourSwapItemProp){
+    
+    const {tooltipDispatch} = useContext(TooltipContext)
+
+    // Create the colour swap value
+    return(
+        // Main encapsulating div
+        <div className="colour-swap-section-value" key={"colour-swap-value"+index}
+            {
+                ...useUniversalPointerEvent({
+                    onMove:{
+                        action(event){
+                            tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:
+                                `Swaps colour (${value.from.red},${value.from.green},${value.from.blue}) to (${value.to.red},${value.to.green},${value.to.blue}) with a threshold of ${value.range}`
+                            })
+                        }
+                    }
+                })
+            }
+        >
+            {/* Colour input for the 'from' value */}
+            <div className="colour-swap-section-value-option">
+                FROM:
+                <input type="color" value={rgbToHex(value.from.red, value.from.green, value.from.blue)} name="from-color-swap" id="from-color-swap"
+                    {
+                        ...useUniversalPointerEvent({
+                            onMove:{
+                                action(event){
+                                    event.stopPropagation()
+                                    tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change colour to swap"})
+                                }
+                            }
+                        })
+                    }
+                    onChange={(event)=>{
+                        // Given value is in hex format, need to convert before applying to colour swap value
+                        [value.from.red, value.from.green, value.from.blue] = hexToRGB(event.target.value)
+                        // Reapply modified value @ index
+                        currentOptions.colourSwapList.values[index] = value
+                        changeValue("colourSwapList", {
+                            values: currentOptions.colourSwapList.values,
+                            changedPixels: currentOptions.colourSwapList.changedPixels
+                        })
+                    }}
+                />
+            </div>
+
+            {/* Colour input for the 'to' value */}
+            <div className="colour-swap-section-value-option">
+                TO:
+                <input type="color" value={rgbToHex(value.to.red, value.to.green, value.to.blue)} name="to-color-swap" id="to-color-swap"
+                    {
+                        ...useUniversalPointerEvent({
+                            onMove:{
+                                action(event){
+                                    event.stopPropagation()
+                                    tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change colour to swap to"})
+                                }
+                            }
+                        })
+                    }
+                    onChange={(event)=>{
+                        // Given value is in hex format, need to convert before applying to colour swap value
+                        [value.to.red, value.to.green, value.to.blue] = hexToRGB(event.target.value)
+                        // Reapply modified value @ index
+                        currentOptions.colourSwapList.values[index] = value
+                        changeValue("colourSwapList", {
+                            values: currentOptions.colourSwapList.values,
+                            changedPixels: currentOptions.colourSwapList.changedPixels
+                        })
+                    }}
+                />
+            </div>
+            
+            {/* Number input for the 'range' value */}
+            <div className="colour-swap-section-value-option" >
+                RANGE:
+                <input type="number" className="colour-swap-section-value-option-number" placeholder="0" value={value.range || ''} min={0} max={255}
+                    {
+                        ...useUniversalPointerEvent({
+                            onMove:{
+                                action(event){
+                                    event.stopPropagation();
+                                    if (event.target != document.activeElement){
+                                        tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Change range threshold"})
+                                    }            
+                                }
+                            }
+                        })
+                    }                                       
+                    onChange={(event)=>{
+                        const targetValue = Number(event.target.value)
+                        // Apply value if number would be in range
+                        if (targetValue >= 0 && targetValue <= 255){
+                            // Update value
+                            value.range = targetValue
+                            // Reapply value @ index
+                            currentOptions.colourSwapList.values[index] = value
+                            changeValue("colourSwapList", {
+                                values: currentOptions.colourSwapList.values,
+                                changedPixels: currentOptions.colourSwapList.changedPixels
+                            })
+                        }
+                    }}
+                    // Some keys are to have unique effects
+                    onKeyDown={(event)=>{
+                        switch (event.key) {
+                            // No negative numbers are allowed
+                            case "-":
+                                event.preventDefault()
+                                break;
+                            // Pressing 'Enter' signifies that the user wishes to apply changes/unfocus
+                            case "Enter":
+                                event.currentTarget.blur()
+                                break;
+                            default:
+                                break;
+                        }
+                    }}
+                />
+            </div>
+                
+            {/* Button to delete colour swap value */}
+            <div className="colour-swap-delete common-border" 
+                {
+                    ...useUniversalPointerEvent({
+                        onMove:{
+                            action(event){
+                                event.stopPropagation();tooltipDispatch({type:"SET", event:event, dataType: "TEXT", data:"Delete colour swap value"})
+                            }
+                        }
+                    })
+                }
+                onClick={()=>{
+                    // Remove current index from values list
+                    currentOptions.colourSwapList.values.splice(index, 1)
+                    // Reapply list into state
+                    changeValue("colourSwapList", {
+                        values: currentOptions.colourSwapList.values,
+                        changedPixels: currentOptions.colourSwapList.changedPixels
+                    })
+                }}
+            >Remove</div>
         </div>
     )
 }
