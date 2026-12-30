@@ -4,6 +4,7 @@ import { AppRunningID, RunningAppsContext } from "../../../Desktop/Contexts/Runn
 import { MediaControllerProps } from "../../MediaController/MediaController"
 import "./VideoMedia.css"
 import { TooltipContext } from "../../../Desktop/Contexts/TooltipContext"
+import useUniversalPointerEvent from "../../../Desktop/Hooks/useUniversalPointerEvent"
 
 
 // Typing for VideoMedia Props
@@ -389,7 +390,7 @@ export function VideoMedia ({app_running_id, fileContentData}:VideoMediaProps) {
      * 
      * @param event `MouseEvent` from `onMouseDown` and `onMouseMove`
      */
-    function videoScrubbing(event: React.MouseEvent<HTMLDivElement, MouseEvent> | MouseEvent ){
+    function videoScrubbing(event: React.MouseEvent<HTMLDivElement, MouseEvent> | MouseEvent | React.PointerEvent<HTMLElement> ){
         // Grab location and sizing data of the seekbar
         const seekBarBoundingClientRect:DOMRect = videoProperties.refCollection.seekBarRef.current!.getBoundingClientRect()!
 
@@ -568,49 +569,60 @@ export function VideoMedia ({app_running_id, fileContentData}:VideoMediaProps) {
     return (
         // Main container for the VideoMedia
         <div className="video-media" key={"video-media"+app_running_id}
-            onMouseMove={()=>{
-                if (showOverlay.timeoutID.current){
-                    clearTimeout(showOverlay.timeoutID.current)
-                }
-                setShowOverlay({...showOverlay, display:true})
-                showOverlay.timeoutID.current = setTimeout(()=>{
-                    setShowOverlay({...showOverlay, display:false});
-                    
-                    if (tooltipData.source == app_running_id + "videoOverlay"){
-                        tooltipDispatch({type:"HIDE"})
+            {
+                ...useUniversalPointerEvent({
+                    onMove:{
+                        action(){
+                            if (showOverlay.timeoutID.current){
+                                clearTimeout(showOverlay.timeoutID.current)
+                            }
+                            setShowOverlay({...showOverlay, display:true})
+                            showOverlay.timeoutID.current = setTimeout(()=>{
+                                setShowOverlay({...showOverlay, display:false});
+                                
+                                if (tooltipData.source == app_running_id + "videoOverlay"){
+                                    tooltipDispatch({type:"HIDE"})
+                                }
+                            }, 3000)
+                        }
                     }
-                }, 3000)
-            }}
+                })
+            }
         >
             {/* Canvas element which video is rendered into */}
             <canvas ref={videoProperties.refCollection.canvasRef}  
                 className={videoProperties.videoFill ? "canvas-fill" : "canvas-contain"}
-                onDoubleClick={(event)=>{
-                    event.stopPropagation();
-                    runningAppsDispatch({type:"MAXIMIZE",maximizeType:"FULL", app_running_id:app_running_id})
-                }} 
-                onMouseDown={(event)=>{
-                    // If the mouse down event is caused by a left click
-                    if (event.buttons == 1){
-                        // Only if the context menu is not from the video media
-                            // Ie. when the context menu is from another app/undefined
-                        if (contextMenuData.source != app_running_id){
-                            playPauseHandler()
+                {
+                    ...useUniversalPointerEvent({
+                        onDoubleClick:{
+                            action(){
+                                runningAppsDispatch({type:"MAXIMIZE",maximizeType:"FULL", app_running_id:app_running_id})
+                            }
+                        },
+                        onDown:{
+                            action(){
+                                // Only if the context menu is not from the video media
+                                // Ie. when the context menu is from another app/undefined
+                                if (contextMenuData.source != app_running_id){
+                                    playPauseHandler()
+                                }
+                            }
+                        },
+                        onContext:{
+                            action(event){
+                                contextMenuPropagation(event);
+                                contextMenuDispatch(
+                                    {
+                                        type:"SET",
+                                        source: app_running_id,
+                                        event:event,
+                                        options: generateContextMenu()
+                                    }
+                                )
+                            }
                         }
-                    }
-                }}
-                onContextMenu={(event)=>{
-                    contextMenuPropagation(event);
-                    contextMenuDispatch(
-                        {
-                            type:"SET",
-                            source: app_running_id,
-                            event:event,
-                            options: generateContextMenu()
-                        }
-                    )
-
-                }}
+                    })
+                }
             />    
 
             {/* Video element which plays the video, but does not render the video */}
@@ -645,28 +657,50 @@ export function VideoMedia ({app_running_id, fileContentData}:VideoMediaProps) {
 
                     {/* Button for playing/pausing the video */}
                     <div className="video-overlay-button common-border"
-                        onClick={(event)=>{
-                            event.stopPropagation()
-                            playPauseHandler()
-                        }}
-                        onMouseMove={(event)=>{
-                            tooltipDispatch({type:"SET",source: app_running_id + "videoOverlay" ,event:event, dataType:"TEXT", data:(videoProperties.playing == false ? "Play" : "Pause")})
-                        }}
+                        {
+                            ...useUniversalPointerEvent({
+                                onClick:{
+                                    action(){
+                                        playPauseHandler()
+
+                                    }
+                                },
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch(
+                                            {
+                                                type:"SET",
+                                                source: app_running_id + "videoOverlay",
+                                                event:event,
+                                                dataType:"TEXT", 
+                                                data:(videoProperties.playing == false ? "Play" : "Pause")
+                                            }
+                                        )
+                                    }
+                                }
+                            })
+                        }
                     >
                         <img src={videoProperties.playing == false ? "apps/Media/Video/play[486784].svg " : "apps/Media/Video/pause[506666].svg"} alt="" />
                     </div> 
 
                     {/* Main container for the seekbar */}
                     <div className="seek-bar common-border"  ref={videoProperties.refCollection.seekBarRef}
-                        onMouseDown={(event)=>{
-                            setVideoProperties(pendingState => ({...pendingState, seekBarClicked: true}))
-                            videoScrubbing(event)
-                            document.addEventListener("mouseup", ()=>{
-                                setVideoProperties(pendingState => ({...pendingState, seekBarClicked: false}));
-                                document.removeEventListener("mousemove", videoScrubbing)
-                            }, {once:true})
-                            document.addEventListener("mousemove", videoScrubbing)
-                        }}
+                        {
+                            ...useUniversalPointerEvent({
+                                onDown:{
+                                    action(event){
+                                        setVideoProperties(pendingState => ({...pendingState, seekBarClicked: true}))
+                                        videoScrubbing(event)
+                                        document.addEventListener("mouseup", ()=>{
+                                            setVideoProperties(pendingState => ({...pendingState, seekBarClicked: false}));
+                                            document.removeEventListener("mousemove", videoScrubbing)
+                                        }, {once:true})
+                                        document.addEventListener("mousemove", videoScrubbing)
+                                    }
+                                }
+                            })
+                        }
                     >
                         {/* The progress of the seekbar (ie the elapsed time of the video) */}
                         <div className="seek-bar-progress" style={{width:`${videoProperties.currentTimePercentage * 100}%`}}> 
@@ -675,46 +709,71 @@ export function VideoMedia ({app_running_id, fileContentData}:VideoMediaProps) {
 
                     {/* Button for opening/focusing the media controller */}
                     <div className="video-overlay-button common-border"
-                        onClick={()=>{
-                            if (controllerAppRunningID == ""){
-                                runningAppsDispatch(
-                                    {
-                                        type:"ADD",
-                                        app_name: "MediaController",
-                                        props:{
-                                            mediaType:"VIDEO",
-                                            startingValues: {...videoProperties.videoCustomOptions,playing:videoProperties.playing, currentTime:videoProperties.currentTime},
-                                            videoRef: videoProperties.refCollection.videoRef,
-                                            canvasRef: videoProperties.refCollection.canvasRef,
-                                            updateVideoCustomOptions: updateVideoCustomOptions,
-                                            setControllerAppRunningID: setControllerAppRunningID
-                                        } as MediaControllerProps
+                        {
+                            ...useUniversalPointerEvent({
+                                onClick:{
+                                    action(){
+                                        if (controllerAppRunningID == ""){
+                                            runningAppsDispatch(
+                                                {
+                                                    type:"ADD",
+                                                    app_name: "MediaController",
+                                                    props:{
+                                                        mediaType:"VIDEO",
+                                                        startingValues: {...videoProperties.videoCustomOptions,playing:videoProperties.playing, currentTime:videoProperties.currentTime},
+                                                        videoRef: videoProperties.refCollection.videoRef,
+                                                        canvasRef: videoProperties.refCollection.canvasRef,
+                                                        updateVideoCustomOptions: updateVideoCustomOptions,
+                                                        setControllerAppRunningID: setControllerAppRunningID
+                                                    } as MediaControllerProps
+                                                }
+                                            )
+                                        }
+                                        else{
+                                            runningAppsDispatch(
+                                                {
+                                                    type:"UPDATE-APP-FOCUS",
+                                                    app_running_id: controllerAppRunningID
+                                                    
+                                                }
+                                            )
+                                        }
                                     }
-                                )
-                            }
-                            else{
-                                runningAppsDispatch(
-                                    {
-                                        type:"UPDATE-APP-FOCUS",
-                                        app_running_id: controllerAppRunningID
-                                        
+                                },
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch({type:"SET",source: app_running_id + "videoOverlay", event:event, dataType:"TEXT", data:(controllerAppRunningID == "" ? "Open Media Controller" : "Focus Media Controller")})
                                     }
-                                ) 
-                            }
-                        }}
-                        onMouseMove={(event)=>{
-                            tooltipDispatch({type:"SET",source: app_running_id + "videoOverlay", event:event, dataType:"TEXT", data:(controllerAppRunningID == "" ? "Open Media Controller" : "Focus Media Controller")})
-                        }}
+                                }
+                            })
+                        }
                     >
                         <img src="apps/Media/MediaController/controller-3[480630].svg" alt="" />
                     </div> 
 
                     {/* Button for changing video fill mode */}
                     <div className="video-overlay-button common-border"
-                        onClick={()=>{setVideoProperties(pendingState=>({...pendingState, videoFill: !pendingState.videoFill}))}}
-                        onMouseMove={(event)=>{
-                            tooltipDispatch({type:"SET",source: app_running_id + "videoOverlay", event:event, dataType:"TEXT", data:(videoProperties.videoFill ? "Fit video into window" : "Fill video into window")})
-                        }}
+                        {
+                            ...useUniversalPointerEvent({
+                                onClick:{
+                                    action(){
+                                        setVideoProperties(pendingState=>({...pendingState, videoFill: !pendingState.videoFill}))
+                                    }
+                                },
+                                onMove:{
+                                    action(event){
+                                        tooltipDispatch(
+                                            {
+                                                type:"SET",
+                                                source: app_running_id + "videoOverlay",
+                                                event:event, dataType:"TEXT",
+                                                data:(videoProperties.videoFill ? "Fit video into window" : "Fill video into window")
+                                            }
+                                        )
+                                    }
+                                }
+                            })
+                        }
                     >
                         <img src={videoProperties.videoFill ? "apps/Media/Video/size-actual[509227].svg" : "apps/Media/Video/size-fullscreen[509229].svg"} alt="" />
                     </div> 
